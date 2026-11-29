@@ -1,0 +1,595 @@
+"""Stateless conversation engine.
+
+The browser owns the conversation state. Every request carries it in; we
+return the next state plus what to say (`segments`) and how to listen next.
+The only server-side memory is the mock grievance store.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import random
+import time
+from pathlib import Path
+
+from . import intent as nlu
+
+DATA = json.loads((Path(__file__).parent / "mock_data.json").read_text(encoding="utf-8"))
+GRIEVANCES: list[dict] = []  # in-memory, resets on restart
+
+LOW_CONFIDENCE = 0.4
+LANGS = ("hi", "ta", "en")
+LISTEN_LANG = {"hi": "hi-IN", "ta": "ta-IN", "en": "en-IN"}
+
+TEXT = {
+    "hi": {
+        "greeting": "नमस्ते, मैं कुरलवाणी हूँ। आप अपनी पेंशन के बारे में पूछ सकते हैं, या जान सकते हैं कि आपको कौन सी सरकारी मदद मिल सकती है। बताइए, मैं क्या मदद करूँ?",
+        "ask_intent": "बताइए, मैं आपकी क्या मदद करूँ? पेंशन के बारे में, या आपको कौन सी योजना मिल सकती है?",
+        "unclear": "माफ़ कीजिए, मैं समझ नहीं पाई। आपको पेंशन की मदद चाहिए, या जानना है कि आपको क्या मिल सकता है? 'पेंशन' बोलिए, या 'योजना' बोलिए।",
+        "simple_pension_q": "क्या आपका सवाल पेंशन के बारे में है? हाँ या ना बोलिए।",
+        "simple_elig_q": "क्या आप जानना चाहते हैं कि आपको कौन सी सरकारी मदद मिल सकती है? हाँ या ना बोलिए।",
+        "ask_id": "ठीक है। अपनी पेंशन आईडी या मोबाइल नंबर बोलिए।",
+        "id_missing": "मुझे कोई नंबर सुनाई नहीं दिया। कृपया अपनी पेंशन आईडी या मोबाइल नंबर बोलिए।",
+        "id_retry": "ठीक है, फिर से बोलिए। चाहें तो एक-एक अंक धीरे-धीरे बोलिए, और आख़िर में 'बस' बोलिए।",
+        "digit_first": "एक-एक अंक धीरे-धीरे बोलिए। पूरा होने पर 'बस' बोलिए।",
+        "digit_progress": "अब तक: {digits}। अगला अंक बोलिए, या 'बस' बोलिए।",
+        "digit_short": "नंबर अभी छोटा है। कम से कम चार अंक बोलिए।",
+        "confirm_id": "मैंने सुना {digits}। क्या यह सही है? हाँ या ना बोलिए।",
+        "not_found": "{digits} नंबर पर कोई पेंशन रिकॉर्ड नहीं मिला। कृपया नंबर फिर से बोलिए।",
+        "status_ok": "{status}।",
+        "offer_fix": "{status}, क्योंकि {reason}। क्या मैं आपके {fix} की अर्ज़ी दर्ज कर दूँ? हाँ या ना बोलिए।",
+        "offer_fix_q": "क्या मैं आपके {fix} की अर्ज़ी दर्ज कर दूँ? हाँ या ना बोलिए।",
+        "filed": "हो गया। आपकी अर्ज़ी दर्ज हो गई है। आपका शिकायत नंबर है: {ref}।",
+        "not_filed": "ठीक है, मैंने कुछ भी दर्ज नहीं किया।",
+        "ask_age": "ठीक है। आपकी उम्र कितनी है?",
+        "age_missing": "मुझे उम्र समझ नहीं आई। कृपया अपनी उम्र बोलिए, जैसे 'पैंसठ'।",
+        "age_retry": "ठीक है, अपनी उम्र फिर से बोलिए।",
+        "confirm_age": "मैंने सुना {age} साल। क्या यह सही है? हाँ या ना बोलिए।",
+        "simple_age60": "क्या आपकी उम्र साठ साल या उससे ज़्यादा है? हाँ या ना बोलिए।",
+        "ask_widow": "क्या आप विधवा हैं? हाँ या ना बोलिए।",
+        "ask_land": "क्या आपके नाम पर खेती की ज़मीन है? हाँ या ना बोलिए।",
+        "schemes_intro": "अच्छी ख़बर। आप इन {n} योजनाओं के लिए आवेदन कर सकते हैं।",
+        "schemes_intro_one": "अच्छी ख़बर। आप इस एक योजना के लिए आवेदन कर सकते हैं।",
+        "scheme_line": "{i}. {name}। {how}",
+        "scheme_only": "{name}। {how}",
+        "no_schemes": "माफ़ कीजिए, आपके जवाबों के हिसाब से अभी इनमें से कोई योजना आप पर लागू नहीं होती। चिंता मत कीजिए, अपने नज़दीकी जन सेवा केंद्र पर दूसरी मदद के बारे में ज़रूर पूछिए।",
+        "offer_apply": "क्या मैं {name} के लिए आपका आवेदन दर्ज कर दूँ? हाँ या ना बोलिए।",
+        "applied": "हो गया। {name} के लिए आपका आवेदन दर्ज हो गया है। आपका नंबर है: {ref}।",
+        "anything_else": "क्या और कोई मदद चाहिए? हाँ या ना बोलिए।",
+        "goodbye": "धन्यवाद। अपना ध्यान रखिए। फिर से बात करनी हो तो बड़ा बटन दबाइए।",
+        "noisy": "माफ़ कीजिए, आवाज़ साफ़ नहीं आई। कृपया धीरे-धीरे फिर से बोलिए।",
+        "yesno_missing": "कृपया सिर्फ़ हाँ या ना बोलिए।",
+        "simple_switch": "अब मैं आसान सवाल पूछूँगी। बस हाँ या ना बोलिए।",
+        "lang_q": "तमिल में या हिंदी में?",
+        "lang_locked": "ठीक है, हम हिंदी में बात करेंगे।",
+    },
+    "ta": {
+        "greeting": "வணக்கம், நான் குரல்வாணி. உங்கள் ஓய்வூதியம் பற்றி கேட்கலாம், அல்லது உங்களுக்கு என்ன அரசு உதவி கிடைக்கும் என்று தெரிந்துகொள்ளலாம். சொல்லுங்கள், நான் எப்படி உதவலாம்?",
+        "ask_intent": "சொல்லுங்கள், நான் எப்படி உதவலாம்? ஓய்வூதியம் பற்றியா, அல்லது உங்களுக்கு என்ன திட்டம் கிடைக்கும் என்றா?",
+        "unclear": "மன்னிக்கவும், எனக்குப் புரியவில்லை. ஓய்வூதிய உதவி வேண்டுமா, அல்லது உங்களுக்கு என்ன கிடைக்கும் என்று தெரிய வேண்டுமா? 'பென்ஷன்' என்று சொல்லுங்கள், அல்லது 'திட்டம்' என்று சொல்லுங்கள்.",
+        "simple_pension_q": "உங்கள் கேள்வி ஓய்வூதியம் பற்றியதா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "simple_elig_q": "உங்களுக்கு என்ன அரசு உதவி கிடைக்கும் என்று தெரிய வேண்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_id": "சரி. உங்கள் பென்ஷன் எண் அல்லது மொபைல் எண்ணைச் சொல்லுங்கள்.",
+        "id_missing": "எனக்கு எந்த எண்ணும் கேட்கவில்லை. உங்கள் பென்ஷன் எண் அல்லது மொபைல் எண்ணைச் சொல்லுங்கள்.",
+        "id_retry": "சரி, மீண்டும் சொல்லுங்கள். வேண்டுமானால் ஒவ்வொரு எண்ணாக மெதுவாகச் சொல்லி, கடைசியில் 'போதும்' என்று சொல்லுங்கள்.",
+        "digit_first": "ஒவ்வொரு எண்ணாக மெதுவாகச் சொல்லுங்கள். முடிந்ததும் 'போதும்' என்று சொல்லுங்கள்.",
+        "digit_progress": "இதுவரை: {digits}. அடுத்த எண்ணைச் சொல்லுங்கள், அல்லது 'போதும்' என்று சொல்லுங்கள்.",
+        "digit_short": "எண் இன்னும் சிறியதாக உள்ளது. குறைந்தது நான்கு எண்கள் சொல்லுங்கள்.",
+        "confirm_id": "நான் கேட்டது {digits}. இது சரியா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "not_found": "{digits} எண்ணுக்கு எந்த பென்ஷன் பதிவும் கிடைக்கவில்லை. எண்ணை மீண்டும் சொல்லுங்கள்.",
+        "status_ok": "{status}.",
+        "offer_fix": "{status}, ஏனென்றால் {reason}. உங்கள் {fix} விண்ணப்பத்தை நான் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "offer_fix_q": "உங்கள் {fix} விண்ணப்பத்தை நான் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "filed": "முடிந்தது. உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது. உங்கள் புகார் எண்: {ref}.",
+        "not_filed": "சரி, நான் எதையும் பதிவு செய்யவில்லை.",
+        "ask_age": "சரி. உங்கள் வயது என்ன?",
+        "age_missing": "வயது புரியவில்லை. உங்கள் வயதைச் சொல்லுங்கள், உதாரணமாக 'அறுபத்தி ஐந்து'.",
+        "age_retry": "சரி, உங்கள் வயதை மீண்டும் சொல்லுங்கள்.",
+        "confirm_age": "நான் கேட்டது {age} வயது. இது சரியா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "simple_age60": "உங்கள் வயது அறுபது அல்லது அதற்கு மேலா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_widow": "நீங்கள் கணவரை இழந்தவரா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_land": "உங்கள் பெயரில் விவசாய நிலம் இருக்கிறதா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "schemes_intro": "நல்ல செய்தி. நீங்கள் இந்த {n} திட்டங்களுக்கு விண்ணப்பிக்கலாம்.",
+        "schemes_intro_one": "நல்ல செய்தி. நீங்கள் இந்த ஒரு திட்டத்திற்கு விண்ணப்பிக்கலாம்.",
+        "scheme_line": "{i}. {name}. {how}",
+        "scheme_only": "{name}. {how}",
+        "no_schemes": "மன்னிக்கவும், உங்கள் பதில்களின்படி இப்போது இந்தத் திட்டங்கள் எதுவும் உங்களுக்குப் பொருந்தவில்லை. கவலைப்பட வேண்டாம், அருகிலுள்ள இ-சேவை மையத்தில் வேறு உதவிகள் பற்றி கேளுங்கள்.",
+        "offer_apply": "{name} திட்டத்திற்கு உங்கள் விண்ணப்பத்தைப் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "applied": "முடிந்தது. {name} திட்டத்திற்கான உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது. உங்கள் எண்: {ref}.",
+        "anything_else": "வேறு ஏதாவது உதவி வேண்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "goodbye": "நன்றி. உடம்பைப் பார்த்துக்கொள்ளுங்கள். மீண்டும் பேச பெரிய பொத்தானை அழுத்துங்கள்.",
+        "noisy": "மன்னிக்கவும், சத்தமாக இருந்தது. தயவுசெய்து மெதுவாக மீண்டும் சொல்லுங்கள்.",
+        "yesno_missing": "தயவுசெய்து ஆமாம் அல்லது இல்லை என்று மட்டும் சொல்லுங்கள்.",
+        "simple_switch": "இனி நான் எளிய கேள்விகள் கேட்கிறேன். ஆமாம் அல்லது இல்லை என்று மட்டும் சொல்லுங்கள்.",
+        "lang_q": "தமிழ்-ல இல்ல ஹிந்தி-ல?",
+        "lang_locked": "சரி, நாம் தமிழில் பேசலாம்.",
+    },
+    "en": {
+        "greeting": "Hello, I am KuralVaani. You can ask about your pension, or find out what government help you can get. How can I help you?",
+        "ask_intent": "Tell me, how can I help you? Is it about your pension, or which schemes you can get?",
+        "unclear": "Sorry, I did not understand. Do you need help with your pension, or do you want to know what you can claim? Say 'pension', or say 'schemes'.",
+        "simple_pension_q": "Is your question about your pension? Please say yes or no.",
+        "simple_elig_q": "Do you want to know what government help you can get? Please say yes or no.",
+        "ask_id": "Okay. Please say your pension ID or mobile number.",
+        "id_missing": "I did not hear a number. Please say your pension ID or mobile number.",
+        "id_retry": "Okay, please say it again. If you like, say one digit at a time slowly, and say 'done' at the end.",
+        "digit_first": "Please say one digit at a time, slowly. Say 'done' when you finish.",
+        "digit_progress": "So far: {digits}. Say the next digit, or say 'done'.",
+        "digit_short": "That number is too short. Please say at least four digits.",
+        "confirm_id": "I heard {digits}. Is that right? Please say yes or no.",
+        "not_found": "I could not find a pension record for {digits}. Please say the number again.",
+        "status_ok": "{status}.",
+        "offer_fix": "{status}, because {reason}. Shall I file your {fix} request for you? Please say yes or no.",
+        "offer_fix_q": "Shall I file your {fix} request for you? Please say yes or no.",
+        "filed": "Done. Your request has been filed. Your complaint number is: {ref}.",
+        "not_filed": "Okay, I have not filed anything.",
+        "ask_age": "Okay. What is your age?",
+        "age_missing": "I did not understand your age. Please say your age, for example 'sixty five'.",
+        "age_retry": "Okay, please say your age again.",
+        "confirm_age": "I heard {age} years. Is that right? Please say yes or no.",
+        "simple_age60": "Are you sixty years old or more? Please say yes or no.",
+        "ask_widow": "Are you a widow? Please say yes or no.",
+        "ask_land": "Do you own farmland in your name? Please say yes or no.",
+        "schemes_intro": "Good news. You can apply for these {n} schemes.",
+        "schemes_intro_one": "Good news. You can apply for this one scheme.",
+        "scheme_line": "{i}. {name}. {how}",
+        "scheme_only": "{name}. {how}",
+        "no_schemes": "I'm sorry, based on your answers none of these schemes fit you right now. Please don't worry. The staff at your nearest Common Service Centre can tell you about other help.",
+        "offer_apply": "Shall I register your application for {name}? Please say yes or no.",
+        "applied": "Done. Your application for {name} has been registered. Your number is: {ref}.",
+        "anything_else": "Do you need any other help? Please say yes or no.",
+        "goodbye": "Thank you. Take care. Press the big button if you want to talk again.",
+        "noisy": "Sorry, it was noisy. Please say that again slowly.",
+        "yesno_missing": "Please say only yes or no.",
+        "simple_switch": "I will ask simple questions now. Just say yes or no.",
+        "lang_q": "Tamil, Hindi or English?",
+        "lang_locked": "Okay, we will talk in English.",
+    },
+}
+
+STEPS = {
+    "ask_intent", "simple_pension_q", "simple_elig_q", "pension_id", "confirm_id",
+    "offer_fix", "ask_age", "confirm_age", "simple_age60", "ask_widow", "ask_land",
+    "offer_apply", "anything_else", "ask_lang", "end",
+}
+
+DEFAULT_STATE = {
+    "step": "ask_intent",
+    "lang": None,          # locked language: "hi" | "ta" | "en" | None
+    "probe": "hi",         # recogniser language to try while not locked
+    "intent": None,
+    "fails": 0,            # consecutive failures
+    "simple": False,       # yes/no-only mode after 2 failures
+    "digit_mode": False,
+    "mismatch": 0,         # consecutive utterances in the *other* language
+    "lang_asked": False,
+    "return_step": None,
+    "slots": {"candidate": None, "buffer": "", "pension_id": None, "age": None,
+              "widow": None, "owns_land": None, "offer": None},
+}
+
+
+def new_state(prefer: str | None = None, lang: str | None = None) -> dict:
+    st = copy.deepcopy(DEFAULT_STATE)
+    if prefer in ("hi", "ta"):
+        st["probe"] = prefer
+    st["lang"] = lang
+    return st
+
+
+def sanitize(raw) -> dict:
+    """Merge a client-held state onto defaults so a malformed one can't crash us."""
+    st = new_state()
+    if not isinstance(raw, dict):
+        return st
+    for k, v in raw.items():
+        if k == "slots" and isinstance(v, dict):
+            st["slots"].update({sk: sv for sk, sv in v.items() if sk in st["slots"]})
+        elif k in st and k != "slots":
+            st[k] = v
+    if st["lang"] not in LANGS:
+        st["lang"] = None
+    if st["probe"] not in ("hi", "ta"):
+        st["probe"] = "hi"
+    if st["step"] not in STEPS:
+        st["step"] = "ask_intent"
+    st["slots"]["buffer"] = "".join(c for c in str(st["slots"]["buffer"] or "") if c.isdigit())
+    return st
+
+
+def spaced(digits: str) -> str:
+    return " ".join(digits)
+
+
+def file_request(kind: str, details: dict, lang: str | None) -> str:
+    taken = {g["ref"] for g in GRIEVANCES}
+    ref = str(random.randint(100000, 999999))
+    while ref in taken:
+        ref = str(random.randint(100000, 999999))
+    GRIEVANCES.append({"ref": ref, "kind": kind, "lang": lang, "details": details,
+                       "created_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    return ref
+
+
+def find_record(digits: str) -> dict | None:
+    for rec in DATA["pension_records"]:
+        if digits in (rec["pension_id"], rec["mobile"]):
+            return rec
+    return None
+
+
+_OPS = {
+    ">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b,
+    ">": lambda a, b: a > b, "<": lambda a, b: a < b, "==": lambda a, b: a == b,
+}
+
+
+def _check(cond: dict, answers: dict) -> bool:
+    value = answers.get(cond["field"])
+    return value is not None and _OPS[cond["op"]](value, cond["value"])
+
+
+def eligible(sc: dict, answers: dict) -> bool:
+    """A scheme matches when ALL its `all` conditions and at least one `any` condition hold."""
+    rules = sc["eligibility"]
+    if not all(_check(c, answers) for c in rules.get("all", [])):
+        return False
+    return not rules.get("any") or any(_check(c, answers) for c in rules["any"])
+
+
+def scheme(sid: str) -> dict | None:
+    return next((s for s in DATA["schemes"] if s["id"] == sid), None)
+
+
+# --------------------------------------------------------------------------- #
+
+class Turn:
+    def __init__(self, st: dict):
+        self.st = st
+        self.segments: list[dict] = []
+        self.listen = True
+        self.ticket = None
+
+    def say(self, key: str, both: bool = False, **kw):
+        langs = ["hi", "ta"] if both or not self.st["lang"] else [self.st["lang"]]
+        for lang in langs:
+            args = {k: (v[lang] if isinstance(v, dict) else v) for k, v in kw.items()}
+            self.segments.append({"lang": lang, "text": TEXT[lang][key].format(**args)})
+
+    # ---- prompts ----------------------------------------------------------
+    def ask(self):
+        """Speak the question for the current step."""
+        st, s = self.st, self.st["slots"]
+        step = st["step"]
+        if step == "pension_id":
+            if not st["digit_mode"]:
+                self.say("ask_id")
+            elif s["buffer"]:
+                self.say("digit_progress", digits=spaced(s["buffer"]))
+            else:
+                self.say("digit_first")
+        elif step == "confirm_id":
+            self.say("confirm_id", digits=spaced(s["candidate"] or ""))
+        elif step == "offer_fix":
+            rec = find_record(s["pension_id"] or "")
+            self.say("offer_fix_q", fix=rec["fix"]["label"] if rec and rec.get("fix") else "")
+        elif step == "confirm_age":
+            self.say("confirm_age", age=s["candidate"])
+        elif step == "offer_apply":
+            sc = scheme(s["offer"] or "")
+            self.say("offer_apply", name=sc["name"] if sc else "")
+        elif step == "ask_lang":
+            self.say("lang_q", both=True)
+        elif step == "end":
+            self.say("goodbye")
+            self.listen = False
+        else:  # ask_intent, simple_*, ask_age, ask_land, anything_else
+            self.say(step)
+
+    def fail(self, key: str = "noisy", ask: bool = True):
+        """Count a failed turn; after 2 in a row, switch to yes/no questions."""
+        st = self.st
+        st["fails"] += 1
+        if not st["lang"]:  # still unsure of the language: try the other recogniser
+            st["probe"] = "ta" if st["probe"] == "hi" else "hi"
+        self.say(key)
+        if st["fails"] >= 2 and not st["simple"]:
+            st["simple"] = True
+            st["step"] = {"ask_intent": "simple_pension_q", "ask_age": "simple_age60"}.get(
+                st["step"], st["step"])
+            if st["step"] == "pension_id":
+                st["digit_mode"] = True
+            self.say("simple_switch")
+            ask = True
+        if ask:
+            self.ask()
+
+    def ok(self):
+        self.st["fails"] = 0
+
+    # ---- step transitions -------------------------------------------------
+    def start_intent(self, which: str):
+        st = self.st
+        self.ok()
+        st["intent"] = which
+        st["slots"] = copy.deepcopy(DEFAULT_STATE["slots"])
+        st["digit_mode"] = st["simple"]
+        if which == "pension":
+            st["step"] = "pension_id"
+        else:
+            st["step"] = "simple_age60" if st["simple"] else "ask_age"
+        self.ask()
+
+    def to_confirm_id(self, digits: str):
+        self.ok()
+        self.st["slots"]["candidate"] = digits
+        self.st["step"] = "confirm_id"
+        self.ask()
+
+    def to_anything_else(self, lead: str | None = None, **kw):
+        if lead:
+            self.say(lead, **kw)
+        self.st["step"] = "anything_else"
+        self.ask()
+
+    def show_schemes(self):
+        st, s = self.st, self.st["slots"]
+        matches = [sc for sc in DATA["schemes"] if eligible(sc, s)]
+        if not matches:
+            return self.to_anything_else("no_schemes")
+        if len(matches) == 1:
+            self.say("schemes_intro_one")
+        else:
+            self.say("schemes_intro", n=len(matches))
+        for i, sc in enumerate(matches, 1):
+            self.say("scheme_line" if len(matches) > 1 else "scheme_only", i=i, name=sc["name"], how=sc["how"])
+        s["offer"] = matches[0]["id"]
+        st["step"] = "offer_apply"
+        self.ask()
+
+
+def _first(texts, fn):
+    for t in texts:
+        v = fn(t)
+        if v not in (None, "", False):
+            return v
+    return None
+
+
+def _utterance(turn: Turn, texts: list[str], confidence: float | None):
+    st, s = turn.st, turn.st["slots"]
+    text = texts[0] if texts else ""
+    if not text.strip() or (confidence is not None and 0 < confidence < LOW_CONFIDENCE):
+        return turn.fail()
+
+    if st["step"] == "end":
+        st["step"] = "ask_intent"
+
+    # --- language: answer to "Tamil or Hindi?" ---------------------------------
+    if st["step"] == "ask_lang":
+        choice = _first(texts, nlu.language_choice) or nlu.detect_language(text)[0] or st["lang"]
+        st["lang"], st["mismatch"] = choice, 0
+        st["step"] = st["return_step"] or "ask_intent"
+        turn.ok()
+        turn.say("lang_locked")
+        return turn.ask()
+
+    # --- language: detect, lock, or notice switching ---------------------------
+    lang, strong = nlu.detect_language(text)
+    if not st["lang"]:
+        if lang and (strong or nlu.classify_intent(text)):
+            st["lang"] = lang
+        else:
+            return turn.fail("noisy" if st["step"] != "ask_intent" else "unclear",
+                             ask=st["step"] != "ask_intent")
+    elif lang and strong and lang != st["lang"] and not st["lang_asked"]:
+        st["mismatch"] += 1
+        if st["mismatch"] >= 2:
+            st["return_step"], st["step"], st["lang_asked"] = st["step"], "ask_lang", True
+            return turn.ask()
+    elif lang == st["lang"]:
+        st["mismatch"] = 0
+
+    step = st["step"]
+    yn = next((v for v in map(nlu.yes_no, texts) if v is not None), None)
+
+    if step in ("ask_intent", "anything_else", "simple_pension_q", "simple_elig_q"):
+        which = _first(texts, nlu.classify_intent)
+        if not which and step == "ask_intent":
+            which = nlu.llm_intent(text)
+        if which:
+            return turn.start_intent(which)
+        if step == "anything_else":
+            if yn is True:
+                st["step"] = "ask_intent"
+                turn.ok()
+                return turn.ask()
+            if yn is False:
+                st["step"] = "end"
+                return turn.ask()
+            return turn.fail("yesno_missing", ask=False) if st["simple"] else turn.fail("unclear", ask=False)
+        if step == "simple_pension_q":
+            if yn is True:
+                return turn.start_intent("pension")
+            if yn is False:
+                st["step"] = "simple_elig_q"
+                turn.ok()
+                return turn.ask()
+            return turn.fail("yesno_missing")
+        if step == "simple_elig_q":
+            if yn is True:
+                return turn.start_intent("eligibility")
+            if yn is False:  # back one step
+                st["step"] = "simple_pension_q"
+                turn.ok()
+                return turn.ask()
+            return turn.fail("yesno_missing")
+        return turn.fail("unclear", ask=False)
+
+    if step == "pension_id":
+        digits = _first(texts, nlu.digit_string) or ""
+        if st["digit_mode"]:
+            if len(digits) >= 4 and not s["buffer"]:
+                return turn.to_confirm_id(digits)
+            if digits:
+                s["buffer"] += digits
+                turn.ok()
+                if len(s["buffer"]) >= 10:
+                    return turn.to_confirm_id(s["buffer"])
+                return turn.ask()
+            if nlu.is_done(text):
+                if len(s["buffer"]) >= 4:
+                    return turn.to_confirm_id(s["buffer"])
+                turn.say("digit_short")
+                return turn.ask()
+            return turn.fail("id_missing", ask=False)
+        if len(digits) >= 4:
+            return turn.to_confirm_id(digits)
+        if digits:  # a few digits: they're going digit by digit
+            st["digit_mode"], s["buffer"] = True, digits
+            turn.ok()
+            return turn.ask()
+        return turn.fail("id_missing", ask=False)
+
+    if step == "confirm_id":
+        if yn is True:
+            rec = find_record(s["candidate"] or "")
+            if not rec:
+                turn.say("not_found", digits=spaced(s["candidate"] or ""))
+                s["candidate"], s["buffer"], st["step"] = None, "", "pension_id"
+                return
+            turn.ok()
+            s["pension_id"] = s["candidate"]
+            if rec.get("fix"):
+                st["step"] = "offer_fix"
+                return turn.say("offer_fix", status=rec["status_text"], reason=rec["reason_text"],
+                                fix=rec["fix"]["label"])
+            return turn.to_anything_else("status_ok", status=rec["status_text"])
+        if yn is False:  # back one step, offer digit-by-digit
+            s["candidate"], s["buffer"] = None, ""
+            st["step"], st["digit_mode"] = "pension_id", True
+            turn.ok()
+            return turn.say("id_retry")
+        digits = _first(texts, nlu.digit_string) or ""
+        if len(digits) >= 4:  # they just repeated the number
+            return turn.to_confirm_id(digits)
+        return turn.fail("yesno_missing")
+
+    if step == "offer_fix":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        if yn:
+            rec = find_record(s["pension_id"] or "")
+            ref = file_request(rec["fix"]["type"], {"pension_id": s["pension_id"]}, st["lang"])
+            turn.ticket = {"ref": ref, "kind": rec["fix"]["type"], "title": rec["fix"]["label"][st["lang"]]}
+            return turn.to_anything_else("filed", ref=spaced(ref))
+        return turn.to_anything_else("not_filed")
+
+    if step == "ask_age":
+        age = _first(texts, nlu.parse_age)
+        if not age:
+            return turn.fail("age_missing", ask=False)
+        turn.ok()
+        s["candidate"], st["step"] = age, "confirm_age"
+        return turn.ask()
+
+    if step == "confirm_age":
+        if yn is True:
+            turn.ok()
+            s["age"], st["step"] = s["candidate"], "ask_widow"
+            return turn.ask()
+        if yn is False:  # back one step
+            s["candidate"], st["step"] = None, "ask_age"
+            turn.ok()
+            return turn.say("age_retry")
+        age = _first(texts, nlu.parse_age)
+        if age:
+            s["candidate"] = age
+            return turn.ask()
+        return turn.fail("yesno_missing")
+
+    if step == "simple_age60":
+        if yn is None:
+            age = _first(texts, nlu.parse_age)  # they said a number anyway
+            if not age:
+                return turn.fail("yesno_missing")
+            s["candidate"], st["step"] = age, "confirm_age"
+            turn.ok()
+            return turn.ask()
+        turn.ok()
+        # yes/no mode only needs to know the 60+ threshold; any adult age works otherwise
+        s["age"], st["step"] = (60 if yn else 45), "ask_widow"
+        return turn.ask()
+
+    if step == "ask_widow":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        s["widow"], st["step"] = yn, "ask_land"
+        return turn.ask()
+
+    if step == "ask_land":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        s["owns_land"] = yn
+        return turn.show_schemes()
+
+    if step == "offer_apply":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        sc = scheme(s["offer"] or "")
+        if yn and sc:
+            ref = file_request("scheme_application", {"scheme": sc["id"], "age": s["age"], "widow": s["widow"],
+                                                       "owns_land": s["owns_land"]}, st["lang"])
+            turn.ticket = {"ref": ref, "kind": sc["id"], "title": sc["name"][st["lang"]]}
+            return turn.to_anything_else("applied", name=sc["name"], ref=spaced(ref))
+        return turn.to_anything_else("not_filed")
+
+    st["step"] = "ask_intent"
+    turn.ask()
+
+
+def converse(event: str, state=None, text: str | None = None, alternatives=None,
+             confidence: float | None = None, lang: str | None = None,
+             prefer: str | None = None) -> dict:
+    if event == "start":
+        if lang in LANGS:  # chosen on the language picker: locked for the session
+            st = new_state(lang=lang)
+            st["lang_asked"] = True
+            turn = Turn(st)
+            turn.say("greeting")
+        else:
+            st = new_state(prefer)
+            turn = Turn(st)
+            turn.say("greeting", both=True)
+    elif event == "restart":
+        prev = sanitize(state)
+        st = new_state(prev["probe"], prev["lang"])
+        turn = Turn(st)
+        turn.ask()
+    else:
+        st = sanitize(state)
+        turn = Turn(st)
+        if event == "set_lang" and lang in LANGS:
+            st["lang"], st["lang_asked"], st["mismatch"] = lang, True, 0
+            if st["step"] == "ask_lang":
+                st["step"] = st["return_step"] or "ask_intent"
+            turn.say("lang_locked")
+            turn.ask()
+        elif event == "utterance":
+            texts = [t for t in [text or "", *(alternatives or [])] if isinstance(t, str)]
+            _utterance(turn, texts, confidence)
+        else:  # "noinput" (silence ~5s) or anything unknown
+            turn.fail()
+
+    return {
+        "state": st,
+        "segments": turn.segments,
+        "listen": turn.listen,
+        "listen_lang": LISTEN_LANG[st["lang"] or st["probe"]],
+        "ticket": turn.ticket,
+    }

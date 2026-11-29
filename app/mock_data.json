@@ -1,0 +1,137 @@
+{
+  "pension_records": [
+    {
+      "pension_id": "9876",
+      "mobile": "9876543210",
+      "status": "stopped",
+      "reason": "life certificate pending",
+      "status_text": {
+        "hi": "आपकी पेंशन अभी रुकी हुई है",
+        "ta": "உங்கள் ஓய்வூதியம் இப்போது நிறுத்தப்பட்டுள்ளது",
+        "en": "Your pension is currently stopped"
+      },
+      "reason_text": {
+        "hi": "आपका जीवन प्रमाण पत्र जमा होना बाकी है",
+        "ta": "உங்கள் வாழ்நாள் சான்றிதழ் இன்னும் சமர்ப்பிக்கப்படவில்லை",
+        "en": "your life certificate is still pending"
+      },
+      "fix": {
+        "type": "life_certificate_renewal",
+        "label": {
+          "hi": "जीवन प्रमाण पत्र",
+          "ta": "வாழ்நாள் சான்றிதழ்",
+          "en": "life certificate"
+        }
+      }
+    }
+  ],
+  "schemes": [
+    {
+      "id": "old_age_pension",
+      "rule": "age >= 60",
+      "eligibility": {
+        "all": [
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 60
+          }
+        ]
+      },
+      "name": {
+        "hi": "वृद्धावस्था पेंशन",
+        "ta": "முதியோர் ஓய்வூதியம்",
+        "en": "Old-Age Pension"
+      },
+      "how": {
+        "hi": "आधार कार्ड, उम्र का प्रमाण और बैंक पासबुक लेकर अपनी ग्राम पंचायत या जन सेवा केंद्र जाइए।",
+        "ta": "ஆதார் அட்டை, வயதுச் சான்று, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகம் அல்லது இ-சேவை மையத்துக்குச் செல்லுங்கள்.",
+        "en": "Take your Aadhaar card, age proof and bank passbook to your Gram Panchayat or Common Service Centre."
+      }
+    },
+    {
+      "id": "widow_pension",
+      "rule": "widow AND age >= 18",
+      "eligibility": {
+        "all": [
+          {
+            "field": "widow",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 18
+          }
+        ]
+      },
+      "name": {
+        "hi": "विधवा पेंशन",
+        "ta": "விதவை ஓய்வூதியம்",
+        "en": "Widow Pension"
+      },
+      "how": {
+        "hi": "पति का मृत्यु प्रमाण पत्र, आधार कार्ड और बैंक पासबुक लेकर ब्लॉक ऑफिस में आवेदन कीजिए।",
+        "ta": "கணவரின் இறப்புச் சான்றிதழ், ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகத்தில் விண்ணப்பியுங்கள்.",
+        "en": "Apply at the block office with your husband's death certificate, Aadhaar card and bank passbook."
+      }
+    },
+    {
+      "id": "ration_pds",
+      "rule": "low-income priority household: age >= 60 OR widow (Antyodaya priority groups; income is not asked)",
+      "eligibility": {
+        "any": [
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 60
+          },
+          {
+            "field": "widow",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "name": {
+        "hi": "राशन सहायता, अंत्योदय कार्ड",
+        "ta": "ரேஷன் உதவி, அந்தியோதயா அட்டை",
+        "en": "Ration Support, Antyodaya card"
+      },
+      "how": {
+        "hi": "आधार और आय प्रमाण पत्र लेकर राशन दुकान या खाद्य आपूर्ति कार्यालय में आवेदन कीजिए। हर महीने सस्ता अनाज मिलेगा।",
+        "ta": "ஆதார், வருமானச் சான்றுடன் ரேஷன் கடை அல்லது வட்ட வழங்கல் அலுவலகத்தில் விண்ணப்பியுங்கள். மாதந்தோறும் மலிவு விலையில் அரிசி கிடைக்கும்.",
+        "en": "Apply at your ration shop or food supply office with Aadhaar and an income certificate. You will get low-cost grain every month."
+      }
+    },
+    {
+      "id": "farmer_support",
+      "rule": "owns farmland AND age >= 18",
+      "eligibility": {
+        "all": [
+          {
+            "field": "owns_land",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 18
+          }
+        ]
+      },
+      "name": {
+        "hi": "पीएम-किसान किसान सहायता",
+        "ta": "பிஎம்-கிசான் விவசாயி உதவி",
+        "en": "PM-KISAN Farmer Support"
+      },
+      "how": {
+        "hi": "ज़मीन के कागज़, आधार कार्ड और बैंक पासबुक लेकर कृषि कार्यालय या जन सेवा केंद्र पर पंजीकरण कराइए। साल में छह हज़ार रुपये मिलते हैं।",
+        "ta": "நிலப் பட்டா, ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் வேளாண்மை அலுவலகம் அல்லது இ-சேவை மையத்தில் பதிவு செய்யுங்கள். ஆண்டுக்கு ஆறாயிரம் ரூபாய் கிடைக்கும்.",
+        "en": "Take your land record, Aadhaar card and bank passbook to the agriculture office or Common Service Centre to register. You get six thousand rupees a year."
+      }
+    }
+  ]
+}

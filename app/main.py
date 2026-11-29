@@ -1,0 +1,57 @@
+"""KuralVaani: FastAPI app serving the voice UI and a stateless conversation API."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import intent
+from .state_machine import GRIEVANCES, converse
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+app = FastAPI(title="KuralVaani", version="1.0.0")
+
+
+class ConverseIn(BaseModel):
+    event: str = "utterance"           # start | restart | utterance | noinput | set_lang
+    state: dict | None = None          # the client-held conversation state
+    text: str | None = None            # best transcript
+    alternatives: list[str] = Field(default_factory=list)
+    confidence: float | None = None
+    lang: str | None = None            # for set_lang
+    prefer: str | None = None          # browser language hint for the first listen
+
+
+@app.post("/api/converse")
+def api_converse(body: ConverseIn):
+    return converse(body.event, body.state, body.text, body.alternatives[:5],
+                    body.confidence, body.lang, body.prefer)
+
+
+@app.get("/api/config")
+def api_config():
+    return {"llm": intent.llm_status()}
+
+
+@app.get("/api/grievances")
+def api_grievances():
+    """Mock store of filed grievances / applications (in memory, resets on restart)."""
+    return {"count": len(GRIEVANCES), "items": GRIEVANCES}
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")

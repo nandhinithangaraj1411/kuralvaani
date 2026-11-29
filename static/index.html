@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KuralVaani · कुरलवाणी · குரல்வாணி</title>
+  <meta name="description" content="Voice helper for pensions and welfare schemes in Hindi, Tamil and English">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232E8B57'/%3E%3Crect x='25' y='14' width='14' height='24' rx='7' fill='white'/%3E%3Cpath d='M19 32a13 13 0 0 0 26 0M32 45v6' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Baloo+Thambi+2:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-screen="picker" data-state="idle" data-lang="">
+  <div class="bg-blob blob-a" aria-hidden="true"></div>
+  <div class="bg-blob blob-b" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand" aria-label="KuralVaani">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg>
+      </span>
+      <span class="brand-name" id="brandName">KuralVaani</span>
+    </div>
+    <button id="changeLang" class="lang-chip" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span id="langLabel"></span>
+    </button>
+  </header>
+
+  <!-- ============ Screen 1: language picker ============ -->
+  <main id="picker" class="picker">
+    <h1 class="pick-title">
+      <span lang="hi">अपनी भाषा चुनिए</span>
+      <span lang="ta">உங்கள் மொழியைத் தேர்ந்தெடுங்கள்</span>
+      <span lang="en">Choose your language</span>
+    </h1>
+
+    <div class="lang-grid" role="group" aria-label="Choose language · भाषा चुनिए · மொழியைத் தேர்ந்தெடுங்கள்">
+      <button class="lang-card" type="button" data-lang="hi" lang="hi" aria-label="हिंदी, Hindi">
+        <span class="lc-glyph" aria-hidden="true">अ</span>
+        <span class="lc-name">हिंदी</span>
+        <span class="lc-sub" lang="en">Hindi</span>
+      </button>
+      <button class="lang-card" type="button" data-lang="ta" lang="ta" aria-label="தமிழ், Tamil">
+        <span class="lc-glyph" aria-hidden="true">த</span>
+        <span class="lc-name">தமிழ்</span>
+        <span class="lc-sub" lang="en">Tamil</span>
+      </button>
+      <button class="lang-card" type="button" data-lang="en" lang="en" aria-label="English">
+        <span class="lc-glyph" aria-hidden="true">A</span>
+        <span class="lc-name">English</span>
+        <span class="lc-sub">अंग्रेज़ी · ஆங்கிலம்</span>
+      </button>
+    </div>
+
+    <div class="pick-voice">
+      <div class="mic-wrap small">
+        <span class="ring r1" aria-hidden="true"></span>
+        <span class="ring r2" aria-hidden="true"></span>
+        <span class="ring r3" aria-hidden="true"></span>
+        <button id="pickMic" class="mic" type="button" aria-label="Tap and say Hindi, Tamil or English">
+          <span class="mic-shimmer" aria-hidden="true"></span>
+          <svg class="mic-ic ic-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg>
+          <span class="mic-ic ic-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="mic-ic ic-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+      <p id="pickStatus" class="pick-status" role="status"></p>
+      <p id="pickHeard" class="pick-heard" aria-live="polite" hidden></p>
+    </div>
+  </main>
+
+  <!-- ============ Screen 2: assistant ============ -->
+  <main id="assistant" class="stage" hidden>
+    <section class="caption-card" aria-labelledby="whoLabel">
+      <div class="who">
+        <span class="who-icon" aria-hidden="true">
+          <svg class="ic-speak" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg>
+          <svg class="ic-ear" viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.6"/><path d="M10 9.5a2 2 0 0 1 4 0"/></svg>
+        </span>
+        <span id="whoLabel" class="who-label"></span>
+      </div>
+      <div id="captions" class="captions" aria-live="polite" aria-atomic="false"></div>
+      <p id="heard" class="heard" aria-live="polite" hidden></p>
+    </section>
+
+    <div class="mic-zone">
+      <div class="mic-wrap">
+        <span class="ring r1" aria-hidden="true"></span>
+        <span class="ring r2" aria-hidden="true"></span>
+        <span class="ring r3" aria-hidden="true"></span>
+        <button id="mic" class="mic" type="button">
+          <span class="mic-shimmer" aria-hidden="true"></span>
+          <svg class="mic-ic ic-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg>
+          <span class="mic-ic ic-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="mic-ic ic-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <span class="tap-hint" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15"/></svg>
+        </span>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </div>
+
+    <div id="ticket" class="ticket" hidden role="status">
+      <span class="ticket-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
+      <div class="ticket-body">
+        <span id="ticketLabel" class="ticket-label"></span>
+        <span id="ticketRef" class="ticket-ref"></span>
+        <span id="ticketTitle" class="ticket-title"></span>
+      </div>
+    </div>
+
+    <button id="again" class="again" type="button" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>
+      <span id="againLabel"></span>
+    </button>
+
+    <form id="typeForm" class="type-form" hidden>
+      <input id="typeInput" type="text" autocomplete="off" aria-label="type">
+      <button type="submit" aria-label="send">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <span id="notice" class="notice" hidden></span>
+    <span id="llmBadge" class="llm-badge" title="Optional LLM intent helper">LLM: …</span>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

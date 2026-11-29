@@ -1,0 +1,12 @@
+services:
+  kuralvaani:
+    build: .
+    image: kuralvaani:latest
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      # All optional. Values come from your shell or a .env file if present;
+      # with neither, the app runs fully rule-based ("key not set").
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+    restart: unless-stopped
