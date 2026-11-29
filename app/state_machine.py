@@ -40,6 +40,8 @@ TEXT = {
         "status_ok": "{status}।",
         "offer_fix": "{status}, क्योंकि {reason}। क्या मैं आपके {fix} की अर्ज़ी दर्ज कर दूँ? हाँ या ना बोलिए।",
         "offer_fix_q": "क्या मैं आपके {fix} की अर्ज़ी दर्ज कर दूँ? हाँ या ना बोलिए।",
+        "status_reason": "{status}, क्योंकि {reason}।",
+        "stakes": "इसका मतलब है हर महीने {monthly} रुपये आप तक नहीं पहुँच रहे, अब तक लगभग {pending} रुपये रुके हुए हैं। अगर {deadline} तक आपका {fix} जमा नहीं हुआ, तो पेंशन रुकी ही रहेगी।",
         "filed": "हो गया। आपकी अर्ज़ी दर्ज हो गई है। आपका शिकायत नंबर है: {ref}।",
         "not_filed": "ठीक है, मैंने कुछ भी दर्ज नहीं किया।",
         "ask_age": "ठीक है। आपकी उम्र कितनी है?",
@@ -81,6 +83,8 @@ TEXT = {
         "status_ok": "{status}.",
         "offer_fix": "{status}, ஏனென்றால் {reason}. உங்கள் {fix} விண்ணப்பத்தை நான் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "offer_fix_q": "உங்கள் {fix} விண்ணப்பத்தை நான் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "status_reason": "{status}, ஏனென்றால் {reason}.",
+        "stakes": "அதாவது ஒவ்வொரு மாதமும் {monthly} ரூபாய் உங்களுக்கு வந்து சேரவில்லை, இதுவரை சுமார் {pending} ரூபாய் நிலுவையில் உள்ளது. {deadline}க்குள் உங்கள் {fix} சமர்ப்பிக்கப்படாவிட்டால், ஓய்வூதியம் நிறுத்தப்பட்டே இருக்கும்.",
         "filed": "முடிந்தது. உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது. உங்கள் புகார் எண்: {ref}.",
         "not_filed": "சரி, நான் எதையும் பதிவு செய்யவில்லை.",
         "ask_age": "சரி. உங்கள் வயது என்ன?",
@@ -122,6 +126,8 @@ TEXT = {
         "status_ok": "{status}.",
         "offer_fix": "{status}, because {reason}. Shall I file your {fix} request for you? Please say yes or no.",
         "offer_fix_q": "Shall I file your {fix} request for you? Please say yes or no.",
+        "status_reason": "{status}, because {reason}.",
+        "stakes": "That is {monthly} rupees not reaching you each month, about {pending} held up so far. If your {fix} is not submitted by {deadline}, it stays stopped.",
         "filed": "Done. Your request has been filed. Your complaint number is: {ref}.",
         "not_filed": "Okay, I have not filed anything.",
         "ask_age": "Okay. What is your age?",
@@ -210,6 +216,23 @@ def file_request(kind: str, details: dict, lang: str | None) -> str:
     GRIEVANCES.append({"ref": ref, "kind": kind, "lang": lang, "details": details,
                        "created_at": time.strftime("%Y-%m-%d %H:%M:%S")})
     return ref
+
+
+MONTHS = {
+    "hi": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त",
+           "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+    "ta": ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்",
+           "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"],
+}
+
+
+def spoken_date(iso: str) -> dict:
+    """'2026-12-15' -> {'hi': '15 दिसंबर', 'ta': 'டிசம்பர் 15', 'en': 'December 15'}"""
+    _, m, d = (int(x) for x in iso.split("-"))
+    return {"hi": f"{d} {MONTHS['hi'][m - 1]}", "ta": f"{MONTHS['ta'][m - 1]} {d}",
+            "en": f"{MONTHS['en'][m - 1]} {d}"}
 
 
 def find_record(digits: str) -> dict | None:
@@ -463,6 +486,13 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             s["pension_id"] = s["candidate"]
             if rec.get("fix"):
                 st["step"] = "offer_fix"
+                if rec.get("monthly_amount") and rec.get("deadline_date"):
+                    # Feature 1: say what is at stake before offering the fix.
+                    turn.say("status_reason", status=rec["status_text"], reason=rec["reason_text"])
+                    turn.say("stakes", monthly=rec["monthly_amount"],
+                             pending=rec.get("amount_pending", 0),
+                             deadline=spoken_date(rec["deadline_date"]), fix=rec["fix"]["label"])
+                    return turn.say("offer_fix_q", fix=rec["fix"]["label"])
                 return turn.say("offer_fix", status=rec["status_text"], reason=rec["reason_text"],
                                 fix=rec["fix"]["label"])
             return turn.to_anything_else("status_ok", status=rec["status_text"])

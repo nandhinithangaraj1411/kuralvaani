@@ -5,6 +5,9 @@
       "mobile": "9876543210",
       "status": "stopped",
       "reason": "life certificate pending",
+      "monthly_amount": 1500,
+      "amount_pending": 6000,
+      "deadline_date": "2026-12-15",
       "status_text": {
         "hi": "आपकी पेंशन अभी रुकी हुई है",
         "ta": "உங்கள் ஓய்வூதியம் இப்போது நிறுத்தப்பட்டுள்ளது",
