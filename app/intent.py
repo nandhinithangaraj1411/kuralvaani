@@ -291,6 +291,52 @@ def parse_age(text: str) -> int | None:
 
 
 # --------------------------------------------------------------------------- #
+# Session report: trigger word, name, gender
+# --------------------------------------------------------------------------- #
+
+_REPORT = re.compile(r"\b(report|reports|pdf)\b|रिपोर्ट|रिपोट|पीडीएफ|ரிப்போர்ட்|ரிப்போட்|அறிக்கை", re.I)
+
+
+def is_report(text: str) -> bool:
+    return bool(_REPORT.search(text or ""))
+
+
+_NAME_LEAD = re.compile(
+    r"^\s*(?:(?:my|the)\s+name\s+is|name\s+is|name|i\s+am|i'm|this\s+is|it\s+is|it's|"
+    r"मेरा\s+नाम|नाम|मैं|என்\s+பெயர்|என்\s+பேரு|என்னோட\s+பேரு|பெயர்|பேரு|நான்)\s*[:,-]?\s*", re.I)
+_NAME_TAIL = re.compile(r"\s*(?:है|हूँ|हूं|हैं|ஆகும்|தான்|ங்க)\s*$")
+
+
+def parse_name(text: str) -> str:
+    """'my name is lakshmi' -> 'Lakshmi'; 'मेरा नाम सीता है' -> 'सीता'; 'என் பெயர் முத்து' -> 'முத்து'."""
+    name = re.sub(r"[.,!?।॥\"“”]+", " ", text or "").strip()
+    name = _NAME_TAIL.sub("", _NAME_LEAD.sub("", name)).strip()
+    name = re.sub(r"\s+", " ", name)[:40].strip()
+    if not name or any(c.isdigit() for c in name):
+        return ""
+    return " ".join(w[:1].upper() + w[1:] if w.isascii() else w for w in name.split())
+
+
+_FEMALE = re.compile(r"\b(woman|women|female|lady|girl|aurat|mahila|stree|stri|pen|ponnu)\b|"
+                     r"महिला|औरत|स्त्री|लड़की|பெண்|பொண்ணு|லேடி", re.I)
+_MALE = re.compile(r"\b(man|men|male|gent|gents|boy|purush|aadmi|mard|aan|aambala)\b|"
+                   r"पुरुष|आदमी|मर्द|लड़का|ஆண்|ஆம்பள", re.I)
+_OTHER = re.compile(r"\b(other|others|third|transgender|trans)\b|अन्य|ट्रांसजेंडर|किन्नर|"
+                    r"மற்றவை|மற்ற|மூன்றாம்|திருநங்கை", re.I)
+
+
+def parse_gender(text: str) -> str | None:
+    t = text or ""
+    if _OTHER.search(t):
+        return "other"
+    if _FEMALE.search(t):  # before male: "woman" contains "man" only as a substring, but be safe
+        return "female"
+    if _MALE.search(t):
+        return "male"
+    return None
+
+
+# --------------------------------------------------------------------------- #
 # Optional LLM seam
 # --------------------------------------------------------------------------- #
 

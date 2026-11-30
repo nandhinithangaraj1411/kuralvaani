@@ -21,6 +21,7 @@
       again: "फिर से सुनिए", ticket: "आपका नंबर", micAria: "बोलने के लिए दबाइए",
       micBlocked: "माइक की अनुमति दीजिए", network: "इंटरनेट से जुड़िए, फिर बटन दबाइए",
       noVoice: "इस डिवाइस में हिंदी आवाज़ नहीं मिली — कृपया लिखा हुआ पढ़िए",
+      report: "रिपोर्ट डाउनलोड करें",
       typePh: "यहाँ लिखिए…", server: "सर्वर से जुड़ नहीं पाए — फिर से बटन दबाइए",
     },
     ta: {
@@ -30,6 +31,7 @@
       again: "மீண்டும் கேளுங்கள்", ticket: "உங்கள் எண்", micAria: "பேச அழுத்துங்கள்",
       micBlocked: "மைக் அனுமதி கொடுங்கள்", network: "இணையத்துடன் இணைத்து, பொத்தானை அழுத்துங்கள்",
       noVoice: "இந்தச் சாதனத்தில் தமிழ் குரல் இல்லை — தயவுசெய்து எழுத்தைப் படியுங்கள்",
+      report: "அறிக்கையைப் பதிவிறக்குங்கள்",
       typePh: "இங்கே எழுதுங்கள்…", server: "சர்வருடன் இணைக்க முடியவில்லை — மீண்டும் அழுத்துங்கள்",
     },
     en: {
@@ -39,6 +41,7 @@
       again: "Say again", ticket: "Your number", micAria: "Press to talk",
       micBlocked: "Please allow the microphone", network: "Please connect to the internet, then press the button",
       noVoice: "No English voice on this device — please read the text",
+      report: "Download report",
       typePh: "Type here…", server: "Could not reach the server — press the button again",
     },
   };
@@ -70,6 +73,7 @@
     ticket: $("ticket"), ticketLabel: $("ticketLabel"), ticketRef: $("ticketRef"),
     ticketTitle: $("ticketTitle"), notice: $("notice"), llm: $("llmBadge"),
     typeForm: $("typeForm"), typeInput: $("typeInput"),
+    reportBtn: $("reportBtn"), reportLabel: $("reportLabel"), printReport: $("printReport"),
   };
 
   const S = {
@@ -105,6 +109,7 @@
       el.langLabel.textContent = `${UI[l].lang} · ${UI[l].change}`;
       el.changeLang.setAttribute("aria-label", UI[l].change);
       el.againLabel.textContent = t("again");
+      el.reportLabel.textContent = t("report");
       el.typeInput.placeholder = t("typePh");
       el.mic.setAttribute("aria-label", t("micAria"));
     } else {
@@ -302,6 +307,74 @@
     el.ticketTitle.textContent = ticket.title || "";
     el.ticket.hidden = false;
     el.ticket.style.animation = "none"; void el.ticket.offsetWidth; el.ticket.style.animation = "";
+  }
+
+  // ======================================================================
+  // Session report → browser print → "Save as PDF"
+  // (Chrome shapes Tamil/Devanagari correctly; no PDF library needed.)
+  // ======================================================================
+  function node(tag, cls, text, lang) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    if (lang) n.lang = lang;
+    return n;
+  }
+
+  function renderReport(r) {
+    const L = r.lang;
+    const two = L !== "en";
+    const root = el.printReport;
+    root.innerHTML = "";
+    root.lang = L;
+
+    const head = node("header", "pr-head");
+    head.append(node("h1", "pr-title", r.title, "en"));
+    if (two) head.append(node("p", "pr-sub", r.title_local, L));
+    root.append(head);
+
+    const meta = node("dl", "pr-meta");
+    r.header.forEach((h) => {
+      const row = node("div", "pr-meta-row");
+      row.append(node("dt", null, two ? `${h.label[L]} · ${h.label.en}` : h.label.en));
+      const v = h.value[L] === h.value.en ? h.value.en : `${h.value[L]} · ${h.value.en}`;
+      row.append(node("dd", null, v));
+      meta.append(row);
+    });
+    root.append(meta);
+
+    const list = node("section", "pr-items");
+    r.items.forEach((it) => {
+      const item = node("div", "pr-item");
+      const lab = node("h2", "pr-label");
+      lab.append(node("span", null, it.label[L], L));
+      if (two) lab.append(node("span", "pr-label-en", it.label.en, "en"));
+      item.append(lab);
+      item.append(node("p", "pr-val", it.value[L], L));
+      if (two) item.append(node("p", "pr-val pr-en", it.value.en, "en"));
+      list.append(item);
+    });
+    root.append(list);
+
+    const foot = node("footer", "pr-foot");
+    if (two) foot.append(node("p", null, r.footer[L], L));
+    foot.append(node("p", null, r.footer.en, "en"));
+    root.append(foot);
+  }
+
+  function printReport(r) {
+    renderReport(r);
+    const title = document.title;
+    document.title = `KuralVaani-Session-Report-${r.date_iso}`;  // default PDF file name
+    try { window.print(); } finally { document.title = title; }
+  }
+
+  function onReport() {
+    if (!S.lang || S.busy) return;
+    stopListening(true);
+    stopSpeaking();
+    S.needsTap = false;
+    send({ event: "report", lang: S.lang });
   }
 
   // ======================================================================
@@ -548,6 +621,10 @@
 
   async function speakThenListen(resp) {
     const finished = await speakSegments(resp.segments);
+    if (resp.report && !resp.printed) {   // print once, after the "report is ready" line
+      resp.printed = true;
+      printReport(resp.report);
+    }
     if (!finished) return;          // interrupted (tap, replay) or blocked
     if (resp.listen) startListening();
     else setUI("idle");
@@ -585,6 +662,7 @@
   el.pickMic.addEventListener("click", listenForLanguage);
   el.mic.addEventListener("click", onMic);
   el.again.addEventListener("click", onAgain);
+  el.reportBtn.addEventListener("click", onReport);
   el.changeLang.addEventListener("click", () => backToPicker());
 
   // Keyboard: buttons work with Tab + Enter/Space. Space elsewhere = mic, R = say again.

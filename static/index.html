@@ -120,6 +120,11 @@
       <span id="againLabel"></span>
     </button>
 
+    <button id="reportBtn" class="again" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>
+      <span id="reportLabel"></span>
+    </button>
+
     <form id="typeForm" class="type-form" hidden>
       <input id="typeInput" type="text" autocomplete="off" aria-label="type">
       <button type="submit" aria-label="send">
@@ -132,6 +137,9 @@
     <span id="notice" class="notice" hidden></span>
     <span id="llmBadge" class="llm-badge" title="Optional LLM intent helper">LLM: …</span>
   </footer>
+
+  <!-- Filled by app.js and shown only when printing (Save as PDF) -->
+  <div id="printReport" class="print-report"></div>
 
   <script src="/static/app.js" defer></script>
 </body>

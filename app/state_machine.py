@@ -11,6 +11,7 @@ import copy
 import json
 import random
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import intent as nlu
@@ -45,6 +46,15 @@ TEXT = {
         "stakes": "इसका मतलब है हर महीने {monthly} रुपये आप तक नहीं पहुँच रहे, अब तक लगभग {pending} रुपये रुके हुए हैं। अगर {deadline} तक आपका {fix} जमा नहीं हुआ, तो पेंशन रुकी ही रहेगी।",
         "filed": "हो गया। आपकी अर्ज़ी दर्ज हो गई है। आपका शिकायत नंबर है: {ref}।",
         "not_filed": "ठीक है, मैंने कुछ भी दर्ज नहीं किया।",
+        "follow_up": "एक फ़ील्ड अधिकारी 3 दिन के अंदर आपके रजिस्टर्ड नंबर पर फ़ोन करेंगे, और मैं आख़िरी तारीख़ से 2 दिन पहले, {remind} को, आपको याद दिला दूँगी।",
+        "follow_up_nodate": "एक फ़ील्ड अधिकारी 3 दिन के अंदर आपके रजिस्टर्ड नंबर पर फ़ोन करेंगे।",
+        "ask_name": "रिपोर्ट बनाने के लिए मुझे कुछ जानकारी चाहिए। आपका नाम क्या है?",
+        "name_missing": "मुझे आपका नाम समझ नहीं आया। कृपया सिर्फ़ अपना नाम बोलिए।",
+        "confirm_name": "मैंने सुना {name}। क्या यह सही है? हाँ या ना बोलिए।",
+        "name_retry": "ठीक है, कृपया अपना नाम फिर से धीरे-धीरे बोलिए।",
+        "ask_gender": "आप पुरुष हैं या महिला? आप 'अन्य' भी बोल सकते हैं।",
+        "gender_missing": "कृपया 'पुरुष', 'महिला' या 'अन्य' बोलिए।",
+        "report_ready": "धन्यवाद, {name}। आपकी रिपोर्ट तैयार है। प्रिंट की खिड़की खुलेगी, उसे रखने के लिए 'Save as PDF' चुनिए।",
         "nearest": "आप ख़ुद भी जा सकते हैं। सबसे नज़दीकी केंद्र {street} पर {name} है, {km} किलोमीटर दूर, {hours} तक खुला रहता है। क्या मैं पता आपके फ़ोन पर भेज दूँ? हाँ या ना बोलिए।",
         "nearest_q": "क्या मैं {name} का पता आपके फ़ोन पर भेज दूँ? हाँ या ना बोलिए।",
         "address_sent": "ठीक है, मैंने पता {last4} पर ख़त्म होने वाले आपके मोबाइल नंबर पर भेज दिया है।",
@@ -92,6 +102,15 @@ TEXT = {
         "stakes": "அதாவது ஒவ்வொரு மாதமும் {monthly} ரூபாய் உங்களுக்கு வந்து சேரவில்லை, இதுவரை சுமார் {pending} ரூபாய் நிலுவையில் உள்ளது. {deadline}க்குள் உங்கள் {fix} சமர்ப்பிக்கப்படாவிட்டால், ஓய்வூதியம் நிறுத்தப்பட்டே இருக்கும்.",
         "filed": "முடிந்தது. உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது. உங்கள் புகார் எண்: {ref}.",
         "not_filed": "சரி, நான் எதையும் பதிவு செய்யவில்லை.",
+        "follow_up": "ஒரு களப் பணியாளர் 3 நாட்களுக்குள் உங்கள் பதிவு செய்த எண்ணுக்கு அழைப்பார். கடைசி தேதிக்கு 2 நாள் முன்பு, {remind} அன்று, நான் உங்களுக்கு நினைவூட்டுவேன்.",
+        "follow_up_nodate": "ஒரு களப் பணியாளர் 3 நாட்களுக்குள் உங்கள் பதிவு செய்த எண்ணுக்கு அழைப்பார்.",
+        "ask_name": "அறிக்கை தயாரிக்க சில விவரங்கள் தேவை. உங்கள் பெயர் என்ன?",
+        "name_missing": "உங்கள் பெயர் புரியவில்லை. தயவுசெய்து உங்கள் பெயரை மட்டும் சொல்லுங்கள்.",
+        "confirm_name": "நான் கேட்டது {name}. இது சரியா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "name_retry": "சரி, உங்கள் பெயரை மீண்டும் மெதுவாகச் சொல்லுங்கள்.",
+        "ask_gender": "நீங்கள் ஆண், பெண், அல்லது மற்றவை? ஒன்றைச் சொல்லுங்கள்.",
+        "gender_missing": "தயவுசெய்து 'ஆண்', 'பெண்' அல்லது 'மற்றவை' என்று சொல்லுங்கள்.",
+        "report_ready": "நன்றி, {name}. உங்கள் அறிக்கை தயார். அச்சு சாளரம் திறக்கும், சேமிக்க 'Save as PDF' என்பதைத் தேர்ந்தெடுங்கள்.",
         "nearest": "நீங்கள் நேரிலும் செல்லலாம். அருகிலுள்ள மையம் {street}யில் உள்ள {name}, {km} கிலோமீட்டர் தொலைவில், {hours} வரை திறந்திருக்கும். முகவரியை உங்கள் தொலைபேசிக்கு அனுப்பட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "nearest_q": "{name} முகவரியை உங்கள் தொலைபேசிக்கு அனுப்பட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "address_sent": "சரி, {last4} என்று முடியும் உங்கள் மொபைல் எண்ணுக்கு முகவரியை அனுப்பிவிட்டேன்.",
@@ -139,6 +158,15 @@ TEXT = {
         "stakes": "That is {monthly} rupees not reaching you each month, about {pending} held up so far. If your {fix} is not submitted by {deadline}, it stays stopped.",
         "filed": "Done. Your request has been filed. Your complaint number is: {ref}.",
         "not_filed": "Okay, I have not filed anything.",
+        "follow_up": "A field officer will call your registered number within 3 days, and I will remind you 2 days before the deadline, on {remind}.",
+        "follow_up_nodate": "A field officer will call your registered number within 3 days.",
+        "ask_name": "To make your report, I need a few details. What is your name?",
+        "name_missing": "I did not catch your name. Please say just your name.",
+        "confirm_name": "I heard {name}. Is that right? Please say yes or no.",
+        "name_retry": "Okay, please say your name again, slowly.",
+        "ask_gender": "Are you a man or a woman? You can also say 'other'.",
+        "gender_missing": "Please say man, woman, or other.",
+        "report_ready": "Thank you, {name}. Your report is ready. A print window will open. Choose 'Save as PDF' to keep it.",
         "nearest": "You can also go in person. The nearest centre is the {name} on {street}, {km} kilometres away, open until {hours}. Shall I send the address to your phone? Please say yes or no.",
         "nearest_q": "Shall I send the address of the {name} to your phone? Please say yes or no.",
         "address_sent": "Okay, I have sent the address to your mobile number ending in {last4}.",
@@ -171,6 +199,7 @@ STEPS = {
     "ask_intent", "simple_pension_q", "simple_elig_q", "pension_id", "confirm_id",
     "offer_fix", "ask_age", "confirm_age", "simple_age60", "ask_widow", "ask_land",
     "offer_apply", "offer_address", "anything_else", "ask_lang", "end",
+    "ask_name", "confirm_name", "rep_age", "rep_confirm_age", "ask_gender",
 }
 
 DEFAULT_STATE = {
@@ -186,6 +215,11 @@ DEFAULT_STATE = {
     "return_step": None,
     "slots": {"candidate": None, "buffer": "", "pension_id": None, "age": None,
               "widow": None, "owns_land": None, "offer": None},
+    # Session report: the person's details, what happened, and where to return to.
+    "profile": {"name": None, "age": None, "gender": None},
+    "session": {},
+    "report_return": None,
+    "rpt_cand": None,      # name/age heard, waiting for confirmation
 }
 
 
@@ -203,10 +237,16 @@ def sanitize(raw) -> dict:
     if not isinstance(raw, dict):
         return st
     for k, v in raw.items():
-        if k == "slots" and isinstance(v, dict):
-            st["slots"].update({sk: sv for sk, sv in v.items() if sk in st["slots"]})
-        elif k in st and k != "slots":
+        if k in ("slots", "profile"):
+            if isinstance(v, dict):
+                st[k].update({sk: sv for sk, sv in v.items() if sk in st[k]})
+        elif k == "session":
+            if isinstance(v, dict):
+                st[k] = v
+        elif k in st:
             st[k] = v
+    if st["report_return"] not in STEPS:
+        st["report_return"] = None
     if st["lang"] not in LANGS:
         st["lang"] = None
     if st["probe"] not in ("hi", "ta"):
@@ -241,11 +281,23 @@ MONTHS = {
 }
 
 
+CALLBACK_DAYS = 3   # field officer calls within this many days
+REMIND_DAYS = 2     # reminder this many days before the deadline
+REPORT_STEPS = ("ask_name", "confirm_name", "rep_age", "rep_confirm_age", "ask_gender")
+
+
 def spoken_date(iso: str) -> dict:
     """'2026-12-15' -> {'hi': '15 दिसंबर', 'ta': 'டிசம்பர் 15', 'en': 'December 15'}"""
     _, m, d = (int(x) for x in iso.split("-"))
     return {"hi": f"{d} {MONTHS['hi'][m - 1]}", "ta": f"{MONTHS['ta'][m - 1]} {d}",
             "en": f"{MONTHS['en'][m - 1]} {d}"}
+
+
+def long_date(iso: str) -> dict:
+    """'2026-12-15' -> {'hi': '15 दिसंबर 2026', 'ta': 'டிசம்பர் 15, 2026', 'en': 'December 15, 2026'}"""
+    y = iso.split("-")[0]
+    d = spoken_date(iso)
+    return {"hi": f"{d['hi']} {y}", "ta": f"{d['ta']}, {y}", "en": f"{d['en']}, {y}"}
 
 
 def nearest_centre() -> dict | None:
@@ -294,6 +346,7 @@ class Turn:
         self.segments: list[dict] = []
         self.listen = True
         self.ticket = None
+        self.report = None
 
     def say(self, key: str, both: bool = False, **kw):
         langs = ["hi", "ta"] if both or not self.st["lang"] else [self.st["lang"]]
@@ -323,6 +376,12 @@ class Turn:
         elif step == "offer_apply":
             sc = scheme(s["offer"] or "")
             self.say("offer_apply", name=sc["name"] if sc else "")
+        elif step == "confirm_name":
+            self.say("confirm_name", name=st["rpt_cand"] or "")
+        elif step == "rep_age":
+            self.say("ask_age")
+        elif step == "rep_confirm_age":
+            self.say("confirm_age", age=st["rpt_cand"] or "")
         elif step == "offer_address":
             c = nearest_centre()
             self.say("nearest_q", name=c["name"] if c else "")
@@ -380,14 +439,47 @@ class Turn:
         self.st["step"] = "anything_else"
         self.ask()
 
-    def offer_centre(self, lead: str, **kw):
-        """Feature 2: after the file/don't-file answer, point to the nearest help centre."""
+    def offer_centre(self, lead: str, follow_up: str | None = None, **kw):
+        """Feature 2: after the file/don't-file answer, point to the nearest help centre.
+        Feature 3: a filed request first gets the field-officer call + reminder line."""
         self.say(lead, **kw)
+        if follow_up is not None:
+            if follow_up:
+                self.say("follow_up", remind=spoken_date(follow_up))
+            else:
+                self.say("follow_up_nodate")
         c = nearest_centre()
         if not c:
             return self.to_anything_else()
         self.st["step"] = "offer_address"
+        self.st["session"]["centre"] = c["id"]
         self.say("nearest", name=c["name"], street=c["street"], km=km(c["distance_km"]), hours=c["hours"])
+
+    def begin_report(self):
+        """Ask for whatever details are missing, then hand the report to the browser."""
+        st = self.st
+        if st["step"] not in REPORT_STEPS and st["step"] not in ("ask_intent", "anything_else", "end"):
+            st["report_return"] = st["step"]  # resume the interrupted question afterwards
+        self.next_report_step()
+
+    def next_report_step(self):
+        st, p = self.st, self.st["profile"]
+        st["rpt_cand"] = None
+        if not p["name"]:
+            st["step"] = "ask_name"
+        elif not p["age"]:
+            st["step"] = "rep_age"
+        elif not p["gender"]:
+            st["step"] = "ask_gender"
+        else:
+            self.report = build_report(st)
+            self.say("report_ready", name=p["name"])
+            back, st["report_return"] = st["report_return"], None
+            if back:
+                st["step"] = back
+                return self.ask()
+            return self.to_anything_else()
+        self.ask()
 
     def show_schemes(self):
         st, s = self.st, self.st["slots"]
@@ -401,6 +493,7 @@ class Turn:
         for i, sc in enumerate(matches, 1):
             self.say("scheme_line" if len(matches) > 1 else "scheme_only", i=i, name=sc["name"], how=sc["how"])
         s["offer"] = matches[0]["id"]
+        st["session"]["schemes"] = [sc["id"] for sc in matches]
         st["step"] = "offer_apply"
         self.ask()
 
@@ -449,6 +542,66 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
 
     step = st["step"]
     yn = next((v for v in map(nlu.yes_no, texts) if v is not None), None)
+
+    # --- "report" works from any question except while collecting report details
+    if step not in REPORT_STEPS and any(nlu.is_report(t) for t in texts):
+        turn.ok()
+        return turn.begin_report()
+
+    if step == "ask_name":
+        name = _first(texts, nlu.parse_name)
+        if not name:
+            return turn.fail("name_missing", ask=False)
+        turn.ok()
+        st["rpt_cand"], st["step"] = name, "confirm_name"
+        return turn.ask()
+
+    if step == "confirm_name":
+        if yn is True:
+            turn.ok()
+            st["profile"]["name"] = st["rpt_cand"]
+            return turn.next_report_step()
+        if yn is False:  # let them say it again
+            turn.ok()
+            st["rpt_cand"], st["step"] = None, "ask_name"
+            return turn.say("name_retry")
+        name = _first(texts, nlu.parse_name)
+        if name:  # they just said the name again
+            turn.ok()
+            st["rpt_cand"] = name
+            return turn.ask()
+        return turn.fail("yesno_missing")
+
+    if step == "rep_age":
+        age = _first(texts, nlu.parse_age)
+        if not age:
+            return turn.fail("age_missing", ask=False)
+        turn.ok()
+        st["rpt_cand"], st["step"] = age, "rep_confirm_age"
+        return turn.ask()
+
+    if step == "rep_confirm_age":
+        if yn is True:
+            turn.ok()
+            st["profile"]["age"] = st["rpt_cand"]
+            return turn.next_report_step()
+        if yn is False:
+            turn.ok()
+            st["rpt_cand"], st["step"] = None, "rep_age"
+            return turn.say("age_retry")
+        age = _first(texts, nlu.parse_age)
+        if age:
+            st["rpt_cand"] = age
+            return turn.ask()
+        return turn.fail("yesno_missing")
+
+    if step == "ask_gender":
+        gender = _first(texts, nlu.parse_gender)
+        if not gender:
+            return turn.fail("gender_missing", ask=False)
+        turn.ok()
+        st["profile"]["gender"] = gender
+        return turn.next_report_step()
 
     if step in ("ask_intent", "anything_else", "simple_pension_q", "simple_elig_q"):
         which = _first(texts, nlu.classify_intent)
@@ -517,6 +670,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
                 return
             turn.ok()
             s["pension_id"] = s["candidate"]
+            st["session"]["pension_id"] = s["pension_id"]
             if rec.get("fix"):
                 st["step"] = "offer_fix"
                 if rec.get("monthly_amount") and rec.get("deadline_date"):
@@ -547,7 +701,17 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             rec = find_record(s["pension_id"] or "")
             ref = file_request(rec["fix"]["type"], {"pension_id": s["pension_id"]}, st["lang"])
             turn.ticket = {"ref": ref, "kind": rec["fix"]["type"], "title": rec["fix"]["label"][st["lang"]]}
-            return turn.offer_centre("filed", ref=spaced(ref))
+            g = GRIEVANCES[-1]
+            g["follow_up"] = {"officer_call_by": (date.today() + timedelta(days=CALLBACK_DAYS)).isoformat(),
+                              "call_to": rec["mobile"], "reminder_on": None}
+            remind = ""
+            if rec.get("deadline_date"):
+                remind = (date.fromisoformat(rec["deadline_date"]) - timedelta(days=REMIND_DAYS)).isoformat()
+                g["follow_up"]["reminder_on"] = remind
+            st["session"].update(pension_action="filed", pension_ref=ref,
+                                 follow_up={"call_by": g["follow_up"]["officer_call_by"], "remind": remind})
+            return turn.offer_centre("filed", follow_up=remind, ref=spaced(ref))
+        st["session"]["pension_action"] = "not_filed"
         return turn.offer_centre("not_filed")
 
     if step == "offer_address":
@@ -561,6 +725,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             SMS_OUTBOX.append({"to": mobile, "lang": st["lang"], "centre": c["id"],
                                "text": f'{c["name"][st["lang"] or "en"]}, {c["address"][st["lang"] or "en"]}',
                                "sent_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+            st["session"]["address_sent"] = True
             return turn.to_anything_else("address_sent", last4=spaced(mobile[-4:]))
         return turn.to_anything_else("address_not_sent")
 
@@ -576,6 +741,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
         if yn is True:
             turn.ok()
             s["age"], st["step"] = s["candidate"], "ask_widow"
+            st["profile"]["age"] = s["candidate"]  # reused by the report
             return turn.ask()
         if yn is False:  # back one step
             s["candidate"], st["step"] = None, "ask_age"
@@ -623,6 +789,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             ref = file_request("scheme_application", {"scheme": sc["id"], "age": s["age"], "widow": s["widow"],
                                                        "owns_land": s["owns_land"]}, st["lang"])
             turn.ticket = {"ref": ref, "kind": sc["id"], "title": sc["name"][st["lang"]]}
+            st["session"]["applied"] = {"scheme": sc["id"], "ref": ref}
             return turn.to_anything_else("applied", name=sc["name"], ref=spaced(ref))
         return turn.to_anything_else("not_filed")
 
@@ -646,6 +813,7 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
     elif event == "restart":
         prev = sanitize(state)
         st = new_state(prev["probe"], prev["lang"])
+        st["profile"], st["session"] = prev["profile"], prev["session"]  # same person, same visit
         turn = Turn(st)
         turn.ask()
     else:
@@ -657,6 +825,10 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
                 st["step"] = st["return_step"] or "ask_intent"
             turn.say("lang_locked")
             turn.ask()
+        elif event == "report":  # the "Download report" button
+            if not st["lang"] and lang in LANGS:
+                st["lang"], st["lang_asked"] = lang, True
+            turn.begin_report()
         elif event == "utterance":
             texts = [t for t in [text or "", *(alternatives or [])] if isinstance(t, str)]
             _utterance(turn, texts, confidence)
@@ -669,4 +841,168 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
         "listen": turn.listen,
         "listen_lang": LISTEN_LANG[st["lang"] or st["probe"]],
         "ticket": turn.ticket,
+        "report": turn.report,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Session report (printed to PDF by the browser, in the chosen language + English)
+# --------------------------------------------------------------------------- #
+
+REPORT_TEXT = {
+    "hi": {
+        "title": "कुरलवाणी — सत्र रिपोर्ट",
+        "name": "नाम", "age": "उम्र", "gender": "लिंग", "date": "तारीख़", "language": "भाषा",
+        "benefit": "चर्चा की गई योजना", "status": "स्थिति और कारण",
+        "stakes": "दांव पर राशि और आख़िरी तारीख़", "action": "की गई कार्रवाई और पुष्टि नंबर",
+        "office": "नज़दीकी कार्यालय और समय", "follow": "आगे क्या होगा",
+        "none": "इस सत्र में चर्चा नहीं हुई",
+        "benefit_pension": "पेंशन — {fix} नवीनीकरण",
+        "benefit_schemes": "जिन योजनाओं के लिए आप पात्र हैं: {names}",
+        "stakes_val": "हर महीने ₹{monthly} रुके हुए हैं; अब तक लगभग ₹{pending} बाकी। आख़िरी तारीख़: {deadline}।",
+        "action_filed": "{fix} की अर्ज़ी दर्ज की गई। पुष्टि नंबर: {ref}",
+        "action_not_filed": "कोई अर्ज़ी दर्ज नहीं की गई।",
+        "action_applied": "{name} के लिए आवेदन दर्ज किया गया। नंबर: {ref}",
+        "office_val": "{name}, {address} — {km} किमी, {hours} तक खुला।",
+        "address_sent": "पता फ़ोन पर भेजा गया।",
+        "follow_val": "फ़ील्ड अधिकारी {call_by} तक आपके रजिस्टर्ड नंबर पर फ़ोन करेंगे।",
+        "remind_val": "याद दिलाने की तारीख़: {remind}।",
+        "follow_none": "कोई अर्ज़ी दर्ज नहीं हुई, इसलिए कोई कॉल तय नहीं है। ऊपर दिए केंद्र पर जाइए।",
+        "footer": "यह एक मुफ़्त सरकारी सेवा है। किसी एजेंट को पैसे न दें।",
+    },
+    "ta": {
+        "title": "குரல்வாணி — அமர்வு அறிக்கை",
+        "name": "பெயர்", "age": "வயது", "gender": "பாலினம்", "date": "தேதி", "language": "மொழி",
+        "benefit": "பேசப்பட்ட நலத்திட்டம்", "status": "நிலை மற்றும் காரணம்",
+        "stakes": "நிலுவைத் தொகை மற்றும் கடைசி தேதி", "action": "எடுத்த நடவடிக்கை மற்றும் உறுதி எண்",
+        "office": "அருகிலுள்ள அலுவலகம் மற்றும் நேரம்", "follow": "அடுத்து என்ன நடக்கும்",
+        "none": "இந்த அமர்வில் பேசப்படவில்லை",
+        "benefit_pension": "ஓய்வூதியம் — {fix} புதுப்பித்தல்",
+        "benefit_schemes": "நீங்கள் தகுதியான திட்டங்கள்: {names}",
+        "stakes_val": "ஒவ்வொரு மாதமும் ₹{monthly} நிறுத்தப்பட்டுள்ளது; இதுவரை சுமார் ₹{pending} நிலுவை. கடைசி தேதி: {deadline}.",
+        "action_filed": "{fix} விண்ணப்பம் பதிவு செய்யப்பட்டது. உறுதி எண்: {ref}",
+        "action_not_filed": "எந்த விண்ணப்பமும் பதிவு செய்யப்படவில்லை.",
+        "action_applied": "{name} விண்ணப்பம் பதிவு செய்யப்பட்டது. எண்: {ref}",
+        "office_val": "{name}, {address} — {km} கி.மீ., {hours} வரை திறந்திருக்கும்.",
+        "address_sent": "முகவரி தொலைபேசிக்கு அனுப்பப்பட்டது.",
+        "follow_val": "களப் பணியாளர் {call_by}க்குள் உங்கள் பதிவு செய்த எண்ணுக்கு அழைப்பார்.",
+        "remind_val": "நினைவூட்டல் தேதி: {remind}.",
+        "follow_none": "விண்ணப்பம் பதிவு செய்யப்படவில்லை, அதனால் அழைப்பு திட்டமிடப்படவில்லை. மேலே உள்ள மையத்துக்குச் செல்லுங்கள்.",
+        "footer": "இது ஒரு இலவச அரசு சேவை. எந்த முகவருக்கும் பணம் கொடுக்காதீர்கள்.",
+    },
+    "en": {
+        "title": "KuralVaani — Session Report",
+        "name": "Name", "age": "Age", "gender": "Gender", "date": "Date", "language": "Language",
+        "benefit": "Benefit discussed", "status": "Status and reason",
+        "stakes": "Amount at stake and deadline", "action": "Action taken and confirmation number",
+        "office": "Nearest office and hours", "follow": "Follow-up",
+        "none": "Not discussed in this session",
+        "benefit_pension": "Pension — {fix} renewal",
+        "benefit_schemes": "Schemes you qualify for: {names}",
+        "stakes_val": "₹{monthly} per month stopped; about ₹{pending} held up so far. Deadline: {deadline}.",
+        "action_filed": "Request filed for your {fix}. Confirmation number: {ref}",
+        "action_not_filed": "No request was filed.",
+        "action_applied": "Application for {name} registered. Number: {ref}",
+        "office_val": "{name}, {address} — {km} km, open until {hours}.",
+        "address_sent": "Address sent to phone.",
+        "follow_val": "A field officer will call your registered number by {call_by}.",
+        "remind_val": "Reminder on {remind}.",
+        "follow_none": "No request was filed, so no call is scheduled. Visit the centre above.",
+        "footer": "This is a free government service. Do not pay any agent.",
+    },
+}
+GENDER_TEXT = {
+    "male": {"hi": "पुरुष", "ta": "ஆண்", "en": "Male"},
+    "female": {"hi": "महिला", "ta": "பெண்", "en": "Female"},
+    "other": {"hi": "अन्य", "ta": "மற்றவை", "en": "Other"},
+}
+LANG_TEXT = {"hi": {"hi": "हिंदी", "ta": "இந்தி", "en": "Hindi"},
+             "ta": {"hi": "तमिल", "ta": "தமிழ்", "en": "Tamil"},
+             "en": {"hi": "अंग्रेज़ी", "ta": "ஆங்கிலம்", "en": "English"}}
+
+
+def build_report(st: dict) -> dict:
+    """Everything the browser needs to print the report: each line in the chosen language + English."""
+    L = st["lang"] or "en"
+    langs = [L, "en"]
+    ss, p = st["session"], st["profile"]
+
+    def rt(key, **kw):
+        out = {}
+        for lg in langs:
+            args = {k: (v[lg] if isinstance(v, dict) else v) for k, v in kw.items()}
+            out[lg] = REPORT_TEXT[lg][key].format(**args)
+        return out
+
+    def join(*parts):
+        parts = [x for x in parts if x]
+        return {lg: " ".join(x[lg] for x in parts) for lg in langs}
+
+    def pick(d):
+        return {lg: d[lg] for lg in langs}
+
+    none = rt("none")
+    rec = find_record(ss.get("pension_id") or "")
+    benefit = status = stakes = action = follow = none
+
+    if rec:
+        fix = rec["fix"]["label"] if rec.get("fix") else {lg: "" for lg in LANGS}
+        benefit = rt("benefit_pension", fix=fix)
+        status = (pick(rec["status_text"]) if not rec.get("reason_text")
+                  else {lg: TEXT[lg]["status_reason"].format(status=rec["status_text"][lg],
+                                                             reason=rec["reason_text"][lg]) for lg in langs})
+        if rec.get("monthly_amount") and rec.get("deadline_date"):
+            stakes = rt("stakes_val", monthly=rec["monthly_amount"], pending=rec.get("amount_pending", 0),
+                        deadline=long_date(rec["deadline_date"]))
+        if ss.get("pension_action") == "filed":
+            action = rt("action_filed", fix=fix, ref=ss.get("pension_ref", ""))
+            fu = ss.get("follow_up") or {}
+            follow = join(rt("follow_val", call_by=long_date(fu["call_by"])) if fu.get("call_by") else None,
+                          rt("remind_val", remind=long_date(fu["remind"])) if fu.get("remind") else None)
+        elif ss.get("pension_action") == "not_filed":
+            action = rt("action_not_filed")
+            follow = rt("follow_none")
+
+    schemes = [scheme(i) for i in ss.get("schemes", []) if scheme(i)]
+    if schemes:
+        names = {lg: ", ".join(sc["name"][lg] for sc in schemes) for lg in LANGS}
+        sb = rt("benefit_schemes", names=names)
+        benefit = sb if benefit is none else join(benefit, sb)
+    applied = ss.get("applied")
+    if applied and scheme(applied.get("scheme", "")):
+        ap = rt("action_applied", name=scheme(applied["scheme"])["name"], ref=applied.get("ref", ""))
+        action = ap if action is none else join(action, ap)
+
+    c = next((x for x in DATA.get("help_centres", []) if x["id"] == ss.get("centre")), None) or nearest_centre()
+    office = none
+    if c:
+        office = join(rt("office_val", name=c["name"], address=c["address"], km=km(c["distance_km"]),
+                         hours=c["hours"]),
+                      rt("address_sent") if ss.get("address_sent") else None)
+
+    def lab(key):
+        return rt(key)
+
+    gender = GENDER_TEXT.get(p.get("gender") or "")
+    return {
+        "lang": L,
+        "title": "KuralVaani — Session Report",
+        "title_local": REPORT_TEXT[L]["title"],
+        "date_iso": date.today().isoformat(),
+        "header": [
+            {"label": lab("name"), "value": {lg: p.get("name") or "—" for lg in langs}},
+            {"label": lab("age"), "value": {lg: str(p.get("age") or "—") for lg in langs}},
+            {"label": lab("gender"), "value": pick(gender) if gender else {lg: "—" for lg in langs}},
+            {"label": lab("date"), "value": pick(long_date(date.today().isoformat()))},
+            {"label": lab("language"), "value": pick(LANG_TEXT[L])},
+        ],
+        "items": [
+            {"label": lab("benefit"), "value": benefit},
+            {"label": lab("status"), "value": status},
+            {"label": lab("stakes"), "value": stakes},
+            {"label": lab("action"), "value": action},
+            {"label": lab("office"), "value": office},
+            {"label": lab("follow"), "value": follow},
+        ],
+        "footer": rt("footer"),
     }

@@ -458,3 +458,41 @@ body[data-screen="picker"][data-state="listening"] .pick-status { color: var(--g
   .lc-name { margin-top: 0; }
   .lc-sub { margin-left: auto; }
 }
+
+/* ---------- session report: invisible on screen, the only thing that prints ---------- */
+.print-report { display: none; }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  html, body { background: #fff !important; }
+  body { display: block !important; min-height: 0 !important; color: #111; }
+  body > *:not(.print-report) { display: none !important; }
+
+  .print-report {
+    display: block;
+    font: 11pt/1.5 "Noto Sans", "Nirmala UI", "Latha", "Mangal", system-ui, sans-serif;
+    color: #111;
+  }
+  .print-report :lang(ta) { font-family: "Noto Sans Tamil", "Nirmala UI", "Latha", sans-serif; }
+  .print-report :lang(hi) { font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif; }
+
+  .pr-head { border-bottom: 2px solid #2E8B57; padding-bottom: 6pt; margin-bottom: 10pt; }
+  .pr-title { font-size: 18pt; margin: 0; color: #1d5c3a; }
+  .pr-sub { font-size: 13pt; margin: 2pt 0 0; color: #333; }
+
+  .pr-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 18pt; margin: 0 0 12pt; }
+  .pr-meta-row { display: flex; gap: 6pt; border-bottom: 1px solid #ddd; padding: 3pt 0; }
+  .pr-meta dt { font-weight: 700; min-width: 34%; }
+  .pr-meta dd { margin: 0; }
+
+  .pr-item { break-inside: avoid; padding: 6pt 0 7pt; border-bottom: 1px solid #e3e3e3; }
+  .pr-label { font-size: 11.5pt; margin: 0 0 2pt; color: #1d5c3a; }
+  .pr-label-en { font-weight: 400; color: #666; margin-left: 8pt; font-size: 10pt; }
+  .pr-val { margin: 0; }
+  .pr-en { color: #555; font-size: 10pt; margin-top: 1pt; }
+
+  .pr-foot { margin-top: 16pt; padding: 8pt 10pt; border: 1.5px solid #b33; border-radius: 4pt;
+             font-weight: 700; color: #8a1f1f; break-inside: avoid; }
+  .pr-foot p { margin: 0; }
+  .pr-foot p + p { margin-top: 2pt; }
+}
