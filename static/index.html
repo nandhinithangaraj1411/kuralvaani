@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KuralVaani · कुरलवाणी · குரல்வாணி</title>
   <meta name="description" content="Voice helper for pensions and welfare schemes in Hindi, Tamil and English">
-  <meta name="theme-color" content="#FBF6EC">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232E8B57'/%3E%3Crect x='25' y='14' width='14' height='24' rx='7' fill='white'/%3E%3Cpath d='M19 32a13 13 0 0 0 26 0M32 45v6' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0E1116">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23E5A443'/%3E%3Crect x='25' y='14' width='14' height='24' rx='7' fill='white'/%3E%3Cpath d='M19 32a13 13 0 0 0 26 0M32 45v6' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Baloo+Thambi+2:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Space Grotesk: brand, headings, English · Rajdhani: Hindi · Catamaran: Tamil · Noto: fallbacks -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Catamaran:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body data-screen="picker" data-state="idle" data-lang="">
+<body data-screen="splash" data-state="idle" data-lang="">
   <div class="bg-blob blob-a" aria-hidden="true"></div>
   <div class="bg-blob blob-b" aria-hidden="true"></div>
 
@@ -29,9 +30,25 @@
     </button>
   </header>
 
+  <!-- ============ Screen 0: welcome splash ============ -->
+  <section id="splash" class="splash" aria-label="KuralVaani. No forms. No queues. Just your voice.">
+   <div class="splash-frame frame">
+    <div class="splash-row">
+      <button id="splashBtn" class="splash-mic" type="button" aria-label="Welcome to KuralVaani. Press to continue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg>
+      </button>
+      <div class="splash-text">
+        <span class="splash-name" lang="en">KuralVaani</span>
+        <span class="splash-alt"><span lang="hi">कुरलवाणी</span> · <span lang="ta">குரல்வாணி</span></span>
+      </div>
+    </div>
+    <p class="splash-line" lang="en">No forms. No queues. <b>Just your voice.</b></p>
+   </div>
+  </section>
+
   <!-- ============ Screen 1: language picker ============ -->
-  <main id="picker" class="picker">
-    <h1 class="pick-title">
+  <main id="picker" class="picker" hidden>
+    <h1 class="pick-title frame">
       <span lang="hi">अपनी भाषा चुनिए</span>
       <span lang="ta">உங்கள் மொழியைத் தேர்ந்தெடுங்கள்</span>
       <span lang="en">Choose your language</span>
@@ -72,9 +89,30 @@
     </div>
   </main>
 
-  <!-- ============ Screen 2: assistant ============ -->
+  <!-- ============ Screen 2: typewriter intro (chosen language) ============ -->
+  <main id="intro" class="intro" hidden aria-labelledby="introSr">
+    <div class="intro-card frame">
+      <div class="intro-top">
+        <span class="intro-badge" aria-hidden="true"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg></i><span lang="en">KuralVaani</span></span>
+        <button id="introSkip" class="skip" type="button">
+          <span id="introSkipLabel"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <p id="introSr" class="sr-only"></p>
+      <h1 id="introHead" class="intro-head" aria-hidden="true"></h1>
+      <p id="introLead" class="intro-lead" aria-hidden="true"></p>
+      <ul id="introList" class="intro-list" aria-hidden="true"></ul>
+      <button id="introStart" class="intro-start" type="button" hidden>
+        <span id="introStartLabel"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- ============ Screen 3: assistant ============ -->
   <main id="assistant" class="stage" hidden>
-    <section class="caption-card" aria-labelledby="whoLabel">
+    <section class="caption-card frame" aria-labelledby="whoLabel">
       <div class="who">
         <span class="who-icon" aria-hidden="true">
           <svg class="ic-speak" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg>

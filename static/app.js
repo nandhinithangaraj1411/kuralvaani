@@ -74,7 +74,57 @@
     ticketTitle: $("ticketTitle"), notice: $("notice"), llm: $("llmBadge"),
     typeForm: $("typeForm"), typeInput: $("typeInput"),
     reportBtn: $("reportBtn"), reportLabel: $("reportLabel"), printReport: $("printReport"),
+    splash: $("splash"), splashBtn: $("splashBtn"),
+    intro: $("intro"), introSr: $("introSr"), introHead: $("introHead"), introLead: $("introLead"),
+    introList: $("introList"), introSkip: $("introSkip"), introSkipLabel: $("introSkipLabel"),
+    introStart: $("introStart"), introStartLabel: $("introStartLabel"),
   };
+
+  // Onboarding intro, typed out in the chosen language.
+  const INTRO = {
+    hi: {
+      head: "मैं कुरलवाणी हूँ, आपकी सरकारी सेवा की आवाज़ सहायक।",
+      lead: "मैं आपके लिए यह कर सकती हूँ:",
+      items: [
+        "आपकी पेंशन की स्थिति और उसके रुकने की वजह बताना",
+        "कितना पैसा दांव पर है और आख़िरी तारीख़ क्या है, बताना",
+        "आपकी जीवन प्रमाण पत्र की अर्ज़ी दर्ज करना",
+        "आपका सबसे नज़दीकी सरकारी दफ़्तर ढूँढना",
+        "आपको कौन सी कल्याण योजनाएँ मिल सकती हैं, बताना",
+        "आपकी भाषा और अंग्रेज़ी में छापने लायक रिपोर्ट देना",
+      ],
+      skip: "छोड़ें", start: "शुरू करें",
+    },
+    ta: {
+      head: "நான் குரல்வாணி, உங்கள் அரசு சேவை குரல் உதவியாளர்.",
+      lead: "நான் உங்களுக்குச் செய்யக்கூடியவை:",
+      items: [
+        "உங்கள் ஓய்வூதிய நிலையையும், அது நின்ற காரணத்தையும் சொல்வேன்",
+        "நிலுவைத் தொகையையும் கடைசி தேதியையும் சொல்வேன்",
+        "உங்கள் வாழ்நாள் சான்றிதழ் விண்ணப்பத்தைப் பதிவு செய்வேன்",
+        "அருகிலுள்ள அரசு அலுவலகத்தைக் கண்டுபிடிப்பேன்",
+        "நீங்கள் பெறக்கூடிய நலத்திட்டங்களைச் சொல்வேன்",
+        "உங்கள் மொழியிலும் ஆங்கிலத்திலும் அச்சிடக்கூடிய அறிக்கை தருவேன்",
+      ],
+      skip: "தவிர்", start: "தொடங்குவோம்",
+    },
+    en: {
+      head: "I am KuralVaani, your government service voice helper.",
+      lead: "Here is what I can do for you:",
+      items: [
+        "Check your pension status and why it stopped",
+        "Tell you the money at stake and the deadline",
+        "File your life-certificate request for you",
+        "Find your nearest government office",
+        "Tell you which welfare schemes you can claim",
+        "Give you a printable report in your language and English",
+      ],
+      skip: "Skip", start: "Let's start",
+    },
+  };
+  const REDUCED_MOTION = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const LEAVE_MS = REDUCED_MOTION ? 0 : 240;
+  const SPLASH_MS = 2500;
 
   const S = {
     lang: null,             // locked language for the session: "hi" | "ta" | "en"
@@ -93,11 +143,28 @@
   // ======================================================================
   // Screens
   // ======================================================================
+  // Screens: splash → picker → intro → main, with a short fade/slide between them.
+  let screenToken = 0;
   function showScreen(name) {
+    const screens = { splash: el.splash, picker: el.picker, intro: el.intro, main: el.assistant };
+    const next = screens[name];
+    const token = ++screenToken;
     el.body.dataset.screen = name;
-    el.picker.hidden = name !== "picker";
-    el.assistant.hidden = name !== "main";
     el.changeLang.hidden = name !== "main";
+    const leaving = Object.values(screens).filter((s) => s !== next && !s.hidden);
+    const reveal = () => {
+      if (token !== screenToken) return;
+      Object.values(screens).forEach((s) => {
+        s.classList.remove("leaving", "entering");
+        if (s !== next) s.hidden = true;
+      });
+      next.hidden = false;
+      void next.offsetWidth;          // restart the enter animation
+      next.classList.add("entering");
+    };
+    if (!leaving.length || !LEAVE_MS) return reveal();
+    leaving.forEach((s) => { s.classList.remove("entering"); s.classList.add("leaving"); });
+    setTimeout(reveal, LEAVE_MS);
   }
 
   function refreshChrome() {
@@ -450,7 +517,7 @@
     }
   }
 
-  function chooseLanguage(lang) {
+  function chooseLanguage(lang, skipIntro) {
     if (!LANG_CODE[lang]) return;
     stopListening(true);
     stopSpeaking();
@@ -464,18 +531,120 @@
       v.voice ? `${v.voice.name} (${v.voice.lang})` : "none installed (captions only)");
     // brief pause so the chosen card visibly lights up
     setTimeout(() => {
-      el.captions.innerHTML = "";
-      showHeard("");
-      el.ticket.hidden = true;
-      el.again.disabled = true;
-      notice(null);
-      showScreen("main");
-      refreshChrome();
-      send({ event: "start", lang });
+      if (S.lang !== lang) return;
+      if (skipIntro) enterMain(lang);
+      else showIntro(lang);
     }, 280);
   }
 
+  // ======================================================================
+  // Onboarding: welcome splash + typewriter intro
+  // ======================================================================
+  let splashTimer = null;
+  function showSplash() {
+    showScreen("splash");
+    splashTimer = setTimeout(leaveSplash, SPLASH_MS);
+  }
+  function leaveSplash() {
+    if (el.body.dataset.screen !== "splash") return;
+    clearTimeout(splashTimer);
+    backToPicker(true);
+  }
+
+  const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  const graphemes = (text) => (segmenter ? Array.from(segmenter.segment(text), (x) => x.segment) : Array.from(text));
+  let introToken = 0;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function typeInto(target, text, speed, token) {
+    if (REDUCED_MOTION) { target.textContent = text; return Promise.resolve(token === introToken); }
+    const parts = graphemes(text);   // whole Tamil/Devanagari clusters, never half a letter
+    target.classList.add("typing");
+    return new Promise((resolve) => {
+      let i = 0;
+      const iv = setInterval(() => {
+        if (token !== introToken) { clearInterval(iv); target.classList.remove("typing"); return resolve(false); }
+        target.textContent += parts[i++];
+        if (i >= parts.length) { clearInterval(iv); target.classList.remove("typing"); resolve(true); }
+      }, speed);
+    });
+  }
+
+  async function showIntro(lang) {
+    const c = INTRO[lang];
+    const token = ++introToken;
+    el.intro.lang = lang;
+    el.introHead.textContent = "";
+    el.introLead.textContent = "";
+    el.introList.innerHTML = "";
+    el.introStart.hidden = true;
+    el.introSkipLabel.textContent = c.skip;
+    el.introStartLabel.textContent = c.start;
+    el.introSkip.setAttribute("aria-label", `${c.skip} · Skip`);
+    el.introSr.textContent = `${c.head} ${c.lead} ${c.items.join(". ")}.`;
+    showScreen("intro");
+    setTimeout(() => { if (token === introToken) el.introSkip.focus({ preventScroll: true }); }, LEAVE_MS + 50);
+    await pause(LEAVE_MS + 220);
+    // Read each line aloud while it types; the next line waits for both.
+    await voicesReady();
+    const { voice } = pickVoice(lang);
+    const speech = ++S.speakToken;
+    if (synth) synth.cancel();
+    const line = (target, text, speed) =>
+      Promise.all([typeInto(target, text, speed, token), sayLine(text, lang, voice, speech)])
+        .then(([typed]) => typed && token === introToken);
+    el.intro.classList.add("talking");
+    if (!(await line(el.introHead, c.head, 34))) return;
+    await pause(200);
+    if (!(await line(el.introLead, c.lead, 22))) return;
+    for (const item of c.items) {
+      if (token !== introToken) return;
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      li.append(span);
+      el.introList.append(li);
+      if (!(await line(span, item, 18))) return;
+      await pause(120);
+    }
+    el.intro.classList.remove("talking");
+    if (token !== introToken) return;
+    el.introStart.hidden = false;
+    el.introStart.focus({ preventScroll: true });
+  }
+
+  /** Speak one intro line in the chosen language (no voice installed → silent, text still types). */
+  async function sayLine(text, lang, voice, token) {
+    if (!synth || !voice) return;
+    for (const sentence of splitSentences(text)) {
+      if (token !== S.speakToken) return;
+      const blocked = await speakOne(sentence, lang, voice, token);
+      if (blocked) return;
+    }
+  }
+
+  function finishIntro() {
+    if (el.body.dataset.screen !== "intro" || !S.lang) return;
+    introToken++;                     // stops any typing in progress
+    stopSpeaking();                   // …and the intro voice
+    el.intro.classList.remove("talking");
+    enterMain(S.lang);
+  }
+
+  function enterMain(lang) {
+    if (S.lang !== lang) return;
+    el.captions.innerHTML = "";
+    showHeard("");
+    el.ticket.hidden = true;
+    el.again.disabled = true;
+    notice(null);
+    showScreen("main");
+    refreshChrome();
+    send({ event: "start", lang });
+  }
+
   function backToPicker(initial) {
+    introToken++;
+    clearTimeout(splashTimer);
     stopListening(true);
     stopSpeaking();
     S.lang = null;
@@ -663,11 +832,18 @@
   el.mic.addEventListener("click", onMic);
   el.again.addEventListener("click", onAgain);
   el.reportBtn.addEventListener("click", onReport);
+  el.splashBtn.addEventListener("click", leaveSplash);
+  el.introSkip.addEventListener("click", finishIntro);
+  el.introStart.addEventListener("click", finishIntro);
   el.changeLang.addEventListener("click", () => backToPicker());
 
   // Keyboard: buttons work with Tab + Enter/Space. Space elsewhere = mic, R = say again.
   document.addEventListener("keydown", (e) => {
     if (e.target === el.typeInput || e.altKey || e.ctrlKey || e.metaKey) return;
+    const screen = el.body.dataset.screen;
+    if (screen === "intro" && e.key === "Escape") { e.preventDefault(); return finishIntro(); }
+    if (screen === "splash" && (e.key === "Enter" || e.code === "Space" || e.key === "Escape")) { e.preventDefault(); return leaveSplash(); }
+    if (screen === "intro" || screen === "splash") return;
     if (e.target instanceof HTMLButtonElement) return;
     const onPicker = el.body.dataset.screen === "picker";
     if (e.code === "Space") { e.preventDefault(); onPicker ? listenForLanguage() : onMic(); }
@@ -694,6 +870,15 @@
   }).catch(() => { el.llm.textContent = "LLM: key not set"; });
 
   // ---------- go: start on the language picker ----------
-  backToPicker(true);
-  if (params.has("lang") && LANG_CODE[params.get("lang")]) chooseLanguage(params.get("lang"));
+  // Frame style experiment: /?frame=dots (default) | doc | corners | none
+  const FRAMES = ["dots", "doc", "corners", "none"];
+  el.body.dataset.frame = FRAMES.includes(params.get("frame")) ? params.get("frame") : "dots";
+
+  // /?lang=xx is a testing shortcut: skip the splash, picker and intro.
+  if (params.has("lang") && LANG_CODE[params.get("lang")]) {
+    backToPicker(true);
+    chooseLanguage(params.get("lang"), true);
+  } else {
+    showSplash();
+  }
 })();
