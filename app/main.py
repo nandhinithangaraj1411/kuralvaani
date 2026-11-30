@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import intent
-from .state_machine import GRIEVANCES, converse
+from .state_machine import GRIEVANCES, SMS_OUTBOX, converse
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -42,6 +42,12 @@ def api_config():
 def api_grievances():
     """Mock store of filed grievances / applications (in memory, resets on restart)."""
     return {"count": len(GRIEVANCES), "items": GRIEVANCES}
+
+
+@app.get("/api/sms")
+def api_sms():
+    """Mock SMS outbox: addresses "sent to your phone" (in memory, resets on restart)."""
+    return {"count": len(SMS_OUTBOX), "items": SMS_OUTBOX}
 
 
 @app.get("/api/health")

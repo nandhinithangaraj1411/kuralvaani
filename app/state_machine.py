@@ -17,6 +17,7 @@ from . import intent as nlu
 
 DATA = json.loads((Path(__file__).parent / "mock_data.json").read_text(encoding="utf-8"))
 GRIEVANCES: list[dict] = []  # in-memory, resets on restart
+SMS_OUTBOX: list[dict] = []  # mock "sent to your phone" messages, resets on restart
 
 LOW_CONFIDENCE = 0.4
 LANGS = ("hi", "ta", "en")
@@ -44,6 +45,10 @@ TEXT = {
         "stakes": "इसका मतलब है हर महीने {monthly} रुपये आप तक नहीं पहुँच रहे, अब तक लगभग {pending} रुपये रुके हुए हैं। अगर {deadline} तक आपका {fix} जमा नहीं हुआ, तो पेंशन रुकी ही रहेगी।",
         "filed": "हो गया। आपकी अर्ज़ी दर्ज हो गई है। आपका शिकायत नंबर है: {ref}।",
         "not_filed": "ठीक है, मैंने कुछ भी दर्ज नहीं किया।",
+        "nearest": "आप ख़ुद भी जा सकते हैं। सबसे नज़दीकी केंद्र {street} पर {name} है, {km} किलोमीटर दूर, {hours} तक खुला रहता है। क्या मैं पता आपके फ़ोन पर भेज दूँ? हाँ या ना बोलिए।",
+        "nearest_q": "क्या मैं {name} का पता आपके फ़ोन पर भेज दूँ? हाँ या ना बोलिए।",
+        "address_sent": "ठीक है, मैंने पता {last4} पर ख़त्म होने वाले आपके मोबाइल नंबर पर भेज दिया है।",
+        "address_not_sent": "ठीक है, मैं पता नहीं भेज रही हूँ।",
         "ask_age": "ठीक है। आपकी उम्र कितनी है?",
         "age_missing": "मुझे उम्र समझ नहीं आई। कृपया अपनी उम्र बोलिए, जैसे 'पैंसठ'।",
         "age_retry": "ठीक है, अपनी उम्र फिर से बोलिए।",
@@ -87,6 +92,10 @@ TEXT = {
         "stakes": "அதாவது ஒவ்வொரு மாதமும் {monthly} ரூபாய் உங்களுக்கு வந்து சேரவில்லை, இதுவரை சுமார் {pending} ரூபாய் நிலுவையில் உள்ளது. {deadline}க்குள் உங்கள் {fix} சமர்ப்பிக்கப்படாவிட்டால், ஓய்வூதியம் நிறுத்தப்பட்டே இருக்கும்.",
         "filed": "முடிந்தது. உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது. உங்கள் புகார் எண்: {ref}.",
         "not_filed": "சரி, நான் எதையும் பதிவு செய்யவில்லை.",
+        "nearest": "நீங்கள் நேரிலும் செல்லலாம். அருகிலுள்ள மையம் {street}யில் உள்ள {name}, {km} கிலோமீட்டர் தொலைவில், {hours} வரை திறந்திருக்கும். முகவரியை உங்கள் தொலைபேசிக்கு அனுப்பட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "nearest_q": "{name} முகவரியை உங்கள் தொலைபேசிக்கு அனுப்பட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "address_sent": "சரி, {last4} என்று முடியும் உங்கள் மொபைல் எண்ணுக்கு முகவரியை அனுப்பிவிட்டேன்.",
+        "address_not_sent": "சரி, நான் முகவரியை அனுப்பவில்லை.",
         "ask_age": "சரி. உங்கள் வயது என்ன?",
         "age_missing": "வயது புரியவில்லை. உங்கள் வயதைச் சொல்லுங்கள், உதாரணமாக 'அறுபத்தி ஐந்து'.",
         "age_retry": "சரி, உங்கள் வயதை மீண்டும் சொல்லுங்கள்.",
@@ -130,6 +139,10 @@ TEXT = {
         "stakes": "That is {monthly} rupees not reaching you each month, about {pending} held up so far. If your {fix} is not submitted by {deadline}, it stays stopped.",
         "filed": "Done. Your request has been filed. Your complaint number is: {ref}.",
         "not_filed": "Okay, I have not filed anything.",
+        "nearest": "You can also go in person. The nearest centre is the {name} on {street}, {km} kilometres away, open until {hours}. Shall I send the address to your phone? Please say yes or no.",
+        "nearest_q": "Shall I send the address of the {name} to your phone? Please say yes or no.",
+        "address_sent": "Okay, I have sent the address to your mobile number ending in {last4}.",
+        "address_not_sent": "Okay, I will not send the address.",
         "ask_age": "Okay. What is your age?",
         "age_missing": "I did not understand your age. Please say your age, for example 'sixty five'.",
         "age_retry": "Okay, please say your age again.",
@@ -157,7 +170,7 @@ TEXT = {
 STEPS = {
     "ask_intent", "simple_pension_q", "simple_elig_q", "pension_id", "confirm_id",
     "offer_fix", "ask_age", "confirm_age", "simple_age60", "ask_widow", "ask_land",
-    "offer_apply", "anything_else", "ask_lang", "end",
+    "offer_apply", "offer_address", "anything_else", "ask_lang", "end",
 }
 
 DEFAULT_STATE = {
@@ -235,6 +248,14 @@ def spoken_date(iso: str) -> dict:
             "en": f"{MONTHS['en'][m - 1]} {d}"}
 
 
+def nearest_centre() -> dict | None:
+    return min(DATA.get("help_centres", []), key=lambda c: c["distance_km"], default=None)
+
+
+def km(v) -> str:
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
 def find_record(digits: str) -> dict | None:
     for rec in DATA["pension_records"]:
         if digits in (rec["pension_id"], rec["mobile"]):
@@ -302,6 +323,9 @@ class Turn:
         elif step == "offer_apply":
             sc = scheme(s["offer"] or "")
             self.say("offer_apply", name=sc["name"] if sc else "")
+        elif step == "offer_address":
+            c = nearest_centre()
+            self.say("nearest_q", name=c["name"] if c else "")
         elif step == "ask_lang":
             self.say("lang_q", both=True)
         elif step == "end":
@@ -355,6 +379,15 @@ class Turn:
             self.say(lead, **kw)
         self.st["step"] = "anything_else"
         self.ask()
+
+    def offer_centre(self, lead: str, **kw):
+        """Feature 2: after the file/don't-file answer, point to the nearest help centre."""
+        self.say(lead, **kw)
+        c = nearest_centre()
+        if not c:
+            return self.to_anything_else()
+        self.st["step"] = "offer_address"
+        self.say("nearest", name=c["name"], street=c["street"], km=km(c["distance_km"]), hours=c["hours"])
 
     def show_schemes(self):
         st, s = self.st, self.st["slots"]
@@ -514,8 +547,22 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             rec = find_record(s["pension_id"] or "")
             ref = file_request(rec["fix"]["type"], {"pension_id": s["pension_id"]}, st["lang"])
             turn.ticket = {"ref": ref, "kind": rec["fix"]["type"], "title": rec["fix"]["label"][st["lang"]]}
-            return turn.to_anything_else("filed", ref=spaced(ref))
-        return turn.to_anything_else("not_filed")
+            return turn.offer_centre("filed", ref=spaced(ref))
+        return turn.offer_centre("not_filed")
+
+    if step == "offer_address":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        c = nearest_centre()
+        if yn and c:
+            rec = find_record(s["pension_id"] or "")
+            mobile = rec["mobile"] if rec else ""
+            SMS_OUTBOX.append({"to": mobile, "lang": st["lang"], "centre": c["id"],
+                               "text": f'{c["name"][st["lang"] or "en"]}, {c["address"][st["lang"] or "en"]}',
+                               "sent_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+            return turn.to_anything_else("address_sent", last4=spaced(mobile[-4:]))
+        return turn.to_anything_else("address_not_sent")
 
     if step == "ask_age":
         age = _first(texts, nlu.parse_age)

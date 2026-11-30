@@ -136,5 +136,82 @@
         "en": "Take your land record, Aadhaar card and bank passbook to the agriculture office or Common Service Centre to register. You get six thousand rupees a year."
       }
     }
+  ],
+  "help_centres": [
+    {
+      "id": "csc_gandhi_road",
+      "distance_km": 2,
+      "close_time": "17:00",
+      "name": {
+        "hi": "जन सेवा केंद्र",
+        "ta": "பொது சேவை மையம்",
+        "en": "Common Service Centre"
+      },
+      "street": {
+        "hi": "गांधी रोड",
+        "ta": "காந்தி சாலை",
+        "en": "Gandhi Road"
+      },
+      "address": {
+        "hi": "12, गांधी रोड, बस स्टैंड के पास",
+        "ta": "12, காந்தி சாலை, பேருந்து நிலையம் அருகில்",
+        "en": "12, Gandhi Road, near the bus stand"
+      },
+      "hours": {
+        "hi": "शाम 5 बजे",
+        "ta": "மாலை 5 மணி",
+        "en": "5 pm"
+      }
+    },
+    {
+      "id": "taluk_office",
+      "distance_km": 4.5,
+      "close_time": "17:30",
+      "name": {
+        "hi": "तहसील कार्यालय",
+        "ta": "தாலுகா அலுவலகம்",
+        "en": "Taluk Office"
+      },
+      "street": {
+        "hi": "स्टेशन रोड",
+        "ta": "ஸ்டேஷன் சாலை",
+        "en": "Station Road"
+      },
+      "address": {
+        "hi": "45, स्टेशन रोड, पुराने बाज़ार के सामने",
+        "ta": "45, ஸ்டேஷன் சாலை, பழைய சந்தை எதிரில்",
+        "en": "45, Station Road, opposite the old market"
+      },
+      "hours": {
+        "hi": "शाम साढ़े 5 बजे",
+        "ta": "மாலை 5:30 மணி",
+        "en": "5:30 pm"
+      }
+    },
+    {
+      "id": "post_office_ippb",
+      "distance_km": 3,
+      "close_time": "16:00",
+      "name": {
+        "hi": "डाकघर (इंडिया पोस्ट पेमेंट्स बैंक)",
+        "ta": "அஞ்சல் அலுவலகம் (இந்தியா போஸ்ட் பேமெண்ட்ஸ் வங்கி)",
+        "en": "Post Office (India Post Payments Bank)"
+      },
+      "street": {
+        "hi": "नेहरू मार्ग",
+        "ta": "நேரு சாலை",
+        "en": "Nehru Street"
+      },
+      "address": {
+        "hi": "8, नेहरू मार्ग, सरकारी स्कूल के पास",
+        "ta": "8, நேரு சாலை, அரசுப் பள்ளி அருகில்",
+        "en": "8, Nehru Street, near the government school"
+      },
+      "hours": {
+        "hi": "शाम 4 बजे",
+        "ta": "மாலை 4 மணி",
+        "en": "4 pm"
+      }
+    }
   ]
 }
