@@ -267,7 +267,7 @@
       const u = new SpeechSynthesisUtterance(text);
       u.lang = LANG_CODE[lang];            // always the segment's own language
       if (voice) u.voice = voice;
-      u.rate = 1.4;
+      u.rate = 1.1;
       u.pitch = 1;
       let finished = false;
       const done = (blocked) => { if (!finished) { finished = true; clearTimeout(guard); resolve(blocked); } };
