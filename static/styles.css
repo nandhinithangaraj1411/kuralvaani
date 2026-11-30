@@ -747,7 +747,7 @@ body[data-frame="none"] .frame::after { display: none; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm; }
-  html, body { background: #fff !important; }
+  html, body { background: #fff !important; color-scheme: light; }  /* no dark margins in the PDF */
   body { display: block !important; min-height: 0 !important; color: #111; }
   body > *:not(.print-report) { display: none !important; }
 
@@ -778,4 +778,17 @@ body[data-frame="none"] .frame::after { display: none; }
              font-weight: 700; color: #8a1f1f; break-inside: avoid; }
   .pr-foot p { margin: 0; }
   .pr-foot p + p { margin-top: 2pt; }
+
+  .pr-section-title { font-size: 13pt; margin: 14pt 0 4pt; padding-bottom: 3pt;
+                      border-bottom: 1.5px solid #2E8B57; color: #1d5c3a; break-after: avoid; }
+  .pr-val { white-space: pre-line; }
+
+  .pr-turn { display: grid; grid-template-columns: 30mm 1fr; gap: 0 8pt; padding: 4pt 0;
+             border-bottom: 1px dotted #d6d6d6; break-inside: avoid; }
+  .pr-who { font-weight: 700; font-size: 9.5pt; padding-top: 1pt; }
+  .pr-turn.agent .pr-who { color: #1d5c3a; }
+  .pr-turn.user .pr-who { color: #8a5a00; }
+  .pr-turn.user .pr-said-main { font-weight: 600; }
+  .pr-said-main { margin: 0; }
+  .pr-said-en { margin: 1pt 0 0; color: #666; font-size: 9.5pt; }
 }

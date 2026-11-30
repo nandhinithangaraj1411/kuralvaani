@@ -220,7 +220,10 @@ DEFAULT_STATE = {
     "session": {},
     "report_return": None,
     "rpt_cand": None,      # name/age heard, waiting for confirmation
+    "transcript": [],      # every turn of the visit: {"who": "user"|"agent", "text", "lang", "en"}
 }
+
+TRANSCRIPT_MAX = 400
 
 
 def new_state(prefer: str | None = None, lang: str | None = None) -> dict:
@@ -243,6 +246,10 @@ def sanitize(raw) -> dict:
         elif k == "session":
             if isinstance(v, dict):
                 st[k] = v
+        elif k == "transcript":
+            if isinstance(v, list):
+                st[k] = [t for t in v if isinstance(t, dict) and t.get("who") in ("user", "agent")
+                         and isinstance(t.get("text"), str)][-TRANSCRIPT_MAX:]
         elif k in st:
             st[k] = v
     if st["report_return"] not in STEPS:
@@ -352,7 +359,15 @@ class Turn:
         langs = ["hi", "ta"] if both or not self.st["lang"] else [self.st["lang"]]
         for lang in langs:
             args = {k: (v[lang] if isinstance(v, dict) else v) for k, v in kw.items()}
-            self.segments.append({"lang": lang, "text": TEXT[lang][key].format(**args)})
+            text = TEXT[lang][key].format(**args)
+            self.segments.append({"lang": lang, "text": text})
+            en = None
+            if lang != "en":
+                try:
+                    en = TEXT["en"][key].format(**{k: (v["en"] if isinstance(v, dict) else v) for k, v in kw.items()})
+                except (KeyError, IndexError):
+                    en = None
+            self.st["transcript"].append({"who": "agent", "lang": lang, "text": text, "en": en})
 
     # ---- prompts ----------------------------------------------------------
     def ask(self):
@@ -484,6 +499,11 @@ class Turn:
     def show_schemes(self):
         st, s = self.st, self.st["slots"]
         matches = [sc for sc in DATA["schemes"] if eligible(sc, s)]
+        # record this eligibility check (a new check replaces an older one)
+        st["session"]["eligibility"] = {"age": s["age"], "widow": s["widow"], "owns_land": s["owns_land"]}
+        st["session"]["schemes"] = [sc["id"] for sc in matches]
+        st["session"].pop("applied", None)
+        st["session"].pop("apply_declined", None)
         if not matches:
             return self.to_anything_else("no_schemes")
         if len(matches) == 1:
@@ -493,7 +513,6 @@ class Turn:
         for i, sc in enumerate(matches, 1):
             self.say("scheme_line" if len(matches) > 1 else "scheme_only", i=i, name=sc["name"], how=sc["how"])
         s["offer"] = matches[0]["id"]
-        st["session"]["schemes"] = [sc["id"] for sc in matches]
         st["step"] = "offer_apply"
         self.ask()
 
@@ -791,6 +810,8 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             turn.ticket = {"ref": ref, "kind": sc["id"], "title": sc["name"][st["lang"]]}
             st["session"]["applied"] = {"scheme": sc["id"], "ref": ref}
             return turn.to_anything_else("applied", name=sc["name"], ref=spaced(ref))
+        if sc:
+            st["session"]["apply_declined"] = sc["id"]
         return turn.to_anything_else("not_filed")
 
     st["step"] = "ask_intent"
@@ -814,6 +835,7 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
         prev = sanitize(state)
         st = new_state(prev["probe"], prev["lang"])
         st["profile"], st["session"] = prev["profile"], prev["session"]  # same person, same visit
+        st["transcript"] = prev["transcript"]
         turn = Turn(st)
         turn.ask()
     else:
@@ -828,13 +850,21 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
         elif event == "report":  # the "Download report" button
             if not st["lang"] and lang in LANGS:
                 st["lang"], st["lang_asked"] = lang, True
+            L = st["lang"] or "en"
+            st["transcript"].append({"who": "user", "lang": L, "text": REPORT_TEXT[L]["pressed"],
+                                     "en": REPORT_TEXT["en"]["pressed"] if L != "en" else None})
             turn.begin_report()
         elif event == "utterance":
             texts = [t for t in [text or "", *(alternatives or [])] if isinstance(t, str)]
+            if (text or "").strip():  # what the recogniser heard (or what was typed)
+                st["transcript"].append({"who": "user", "lang": st["lang"], "text": text.strip(), "en": None})
             _utterance(turn, texts, confidence)
         else:  # "noinput" (silence ~5s) or anything unknown
             turn.fail()
 
+    if turn.report:  # rebuild last so the transcript includes this turn's own lines
+        turn.report = build_report(st)
+    st["transcript"] = st["transcript"][-TRANSCRIPT_MAX:]
     return {
         "state": st,
         "segments": turn.segments,
@@ -868,6 +898,15 @@ REPORT_TEXT = {
         "follow_val": "फ़ील्ड अधिकारी {call_by} तक आपके रजिस्टर्ड नंबर पर फ़ोन करेंगे।",
         "remind_val": "याद दिलाने की तारीख़: {remind}।",
         "follow_none": "कोई अर्ज़ी दर्ज नहीं हुई, इसलिए कोई कॉल तय नहीं है। ऊपर दिए केंद्र पर जाइए।",
+        "summary": "सारांश", "transcript": "पूरी बातचीत", "you": "आप", "agent": "कुरलवाणी",
+        "no_turns": "कोई बातचीत दर्ज नहीं हुई।",
+        "pressed": "(रिपोर्ट डाउनलोड बटन दबाया)",
+        "schemes": "जिन योजनाओं के आप पात्र हैं", "apply": "योजना आवेदन",
+        "benefit_elig": "कल्याण योजनाओं की पात्रता जाँच",
+        "scheme_line": "• {name}: {how}",
+        "schemes_none": "आपके जवाबों से कोई योजना मेल नहीं खाई।",
+        "apply_declined": "आपने अभी {name} के लिए आवेदन नहीं किया।",
+        "apply_none": "कोई आवेदन दर्ज नहीं हुआ।",
         "footer": "यह एक मुफ़्त सरकारी सेवा है। किसी एजेंट को पैसे न दें।",
     },
     "ta": {
@@ -888,6 +927,15 @@ REPORT_TEXT = {
         "follow_val": "களப் பணியாளர் {call_by}க்குள் உங்கள் பதிவு செய்த எண்ணுக்கு அழைப்பார்.",
         "remind_val": "நினைவூட்டல் தேதி: {remind}.",
         "follow_none": "விண்ணப்பம் பதிவு செய்யப்படவில்லை, அதனால் அழைப்பு திட்டமிடப்படவில்லை. மேலே உள்ள மையத்துக்குச் செல்லுங்கள்.",
+        "summary": "சுருக்கம்", "transcript": "முழு உரையாடல்", "you": "நீங்கள்", "agent": "குரல்வாணி",
+        "no_turns": "உரையாடல் எதுவும் பதிவாகவில்லை.",
+        "pressed": "(அறிக்கை பதிவிறக்கப் பொத்தானை அழுத்தினீர்கள்)",
+        "schemes": "நீங்கள் தகுதியான திட்டங்கள்", "apply": "திட்ட விண்ணப்பம்",
+        "benefit_elig": "நலத்திட்டத் தகுதிச் சோதனை",
+        "scheme_line": "• {name}: {how}",
+        "schemes_none": "உங்கள் பதில்களுக்கு எந்தத் திட்டமும் பொருந்தவில்லை.",
+        "apply_declined": "{name}க்கு இப்போது விண்ணப்பிக்க வேண்டாம் என்று சொன்னீர்கள்.",
+        "apply_none": "எந்த விண்ணப்பமும் பதிவு செய்யப்படவில்லை.",
         "footer": "இது ஒரு இலவச அரசு சேவை. எந்த முகவருக்கும் பணம் கொடுக்காதீர்கள்.",
     },
     "en": {
@@ -908,6 +956,15 @@ REPORT_TEXT = {
         "follow_val": "A field officer will call your registered number by {call_by}.",
         "remind_val": "Reminder on {remind}.",
         "follow_none": "No request was filed, so no call is scheduled. Visit the centre above.",
+        "summary": "Summary", "transcript": "Full transcript", "you": "You", "agent": "KuralVaani",
+        "no_turns": "No conversation was recorded.",
+        "pressed": "(pressed the Download report button)",
+        "schemes": "Schemes you qualify for", "apply": "Scheme application",
+        "benefit_elig": "Eligibility check for welfare schemes",
+        "scheme_line": "• {name}: {how}",
+        "schemes_none": "No scheme matched your answers.",
+        "apply_declined": "You chose not to apply for {name} now.",
+        "apply_none": "No application was registered.",
         "footer": "This is a free government service. Do not pay any agent.",
     },
 }
@@ -963,15 +1020,24 @@ def build_report(st: dict) -> dict:
             action = rt("action_not_filed")
             follow = rt("follow_none")
 
-    schemes = [scheme(i) for i in ss.get("schemes", []) if scheme(i)]
-    if schemes:
-        names = {lg: ", ".join(sc["name"][lg] for sc in schemes) for lg in LANGS}
-        sb = rt("benefit_schemes", names=names)
-        benefit = sb if benefit is none else join(benefit, sb)
-    applied = ss.get("applied")
-    if applied and scheme(applied.get("scheme", "")):
-        ap = rt("action_applied", name=scheme(applied["scheme"])["name"], ref=applied.get("ref", ""))
-        action = ap if action is none else join(action, ap)
+    # eligibility / schemes
+    schemes_v = apply_v = none
+    if "eligibility" in ss or ss.get("schemes"):
+        eb = rt("benefit_elig")
+        benefit = eb if benefit is none else {lg: f"{benefit[lg]}\n{eb[lg]}" for lg in langs}
+        matched = [scheme(i) for i in ss.get("schemes", []) if scheme(i)]
+        if matched:
+            schemes_v = {lg: "\n".join(REPORT_TEXT[lg]["scheme_line"].format(name=sc["name"][lg], how=sc["how"][lg])
+                                       for sc in matched) for lg in langs}
+        else:
+            schemes_v = rt("schemes_none")
+        applied = ss.get("applied")
+        if applied and scheme(applied.get("scheme", "")):
+            apply_v = rt("action_applied", name=scheme(applied["scheme"])["name"], ref=applied.get("ref", ""))
+        elif ss.get("apply_declined") and scheme(ss["apply_declined"]):
+            apply_v = rt("apply_declined", name=scheme(ss["apply_declined"])["name"])
+        elif matched:
+            apply_v = rt("apply_none")
 
     c = next((x for x in DATA.get("help_centres", []) if x["id"] == ss.get("centre")), None) or nearest_centre()
     office = none
@@ -1001,8 +1067,16 @@ def build_report(st: dict) -> dict:
             {"label": lab("status"), "value": status},
             {"label": lab("stakes"), "value": stakes},
             {"label": lab("action"), "value": action},
+            {"label": lab("schemes"), "value": schemes_v},
+            {"label": lab("apply"), "value": apply_v},
             {"label": lab("office"), "value": office},
             {"label": lab("follow"), "value": follow},
         ],
+        "summary_title": lab("summary"),
+        "transcript_title": lab("transcript"),
+        "no_turns": lab("no_turns"),
+        "speakers": {"user": lab("you"), "agent": lab("agent")},
+        "transcript": [{"who": t["who"], "text": t["text"], "en": t.get("en")}
+                       for t in st["transcript"] if t.get("lang") in (None, L)],
         "footer": rt("footer"),
     }

@@ -391,6 +391,7 @@
   function renderReport(r) {
     const L = r.lang;
     const two = L !== "en";
+    const both = (d) => (two ? `${d[L]} · ${d.en}` : d.en);
     const root = el.printReport;
     root.innerHTML = "";
     root.lang = L;
@@ -403,17 +404,19 @@
     const meta = node("dl", "pr-meta");
     r.header.forEach((h) => {
       const row = node("div", "pr-meta-row");
-      row.append(node("dt", null, two ? `${h.label[L]} · ${h.label.en}` : h.label.en));
+      row.append(node("dt", null, both(h.label)));
       const v = h.value[L] === h.value.en ? h.value.en : `${h.value[L]} · ${h.value.en}`;
       row.append(node("dd", null, v));
       meta.append(row);
     });
     root.append(meta);
 
+    // Part 1: summary — every outcome in the chosen language + English
+    root.append(node("h2", "pr-section-title", both(r.summary_title)));
     const list = node("section", "pr-items");
     r.items.forEach((it) => {
       const item = node("div", "pr-item");
-      const lab = node("h2", "pr-label");
+      const lab = node("h3", "pr-label");
       lab.append(node("span", null, it.label[L], L));
       if (two) lab.append(node("span", "pr-label-en", it.label.en, "en"));
       item.append(lab);
@@ -422,6 +425,21 @@
       list.append(item);
     });
     root.append(list);
+
+    // Part 2: the whole conversation, turn by turn
+    root.append(node("h2", "pr-section-title pr-break", both(r.transcript_title)));
+    const tr = node("section", "pr-transcript");
+    if (!r.transcript.length) tr.append(node("p", "pr-val", both(r.no_turns)));
+    r.transcript.forEach((t) => {
+      const row = node("div", `pr-turn ${t.who}`);
+      row.append(node("div", "pr-who", `${both(r.speakers[t.who])}:`));
+      const said = node("div", "pr-said");
+      said.append(node("p", "pr-said-main", t.text, t.who === "agent" ? L : null));
+      if (t.en && two) said.append(node("p", "pr-said-en", t.en, "en"));
+      row.append(said);
+      tr.append(row);
+    });
+    root.append(tr);
 
     const foot = node("footer", "pr-foot");
     if (two) foot.append(node("p", null, r.footer[L], L));
@@ -612,9 +630,11 @@
     el.introStart.focus({ preventScroll: true });
   }
 
-  /** Speak one intro line in the chosen language (no voice installed → silent, text still types). */
+  /** Speak one intro line in the chosen language. Same rule as the conversation: even when Chrome
+   *  lists no voice for it (often Tamil), still speak with the language set — the browser/OS may have
+   *  an unlisted voice for ta-IN. */
   async function sayLine(text, lang, voice, token) {
-    if (!synth || !voice) return;
+    if (!synth) return;
     for (const sentence of splitSentences(text)) {
       if (token !== S.speakToken) return;
       const blocked = await speakOne(sentence, lang, voice, token);
