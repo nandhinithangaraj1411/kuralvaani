@@ -30,35 +30,68 @@
   ],
   "schemes": [
     {
-      "id": "old_age_pension",
-      "rule": "age >= 60",
+      "id": "ignoaps_old_age",
+      "rule": "age >= 60 AND low_income",
       "eligibility": {
         "all": [
           {
             "field": "age",
             "op": ">=",
             "value": 60
+          },
+          {
+            "field": "low_income",
+            "op": "==",
+            "value": true
           }
         ]
       },
       "name": {
-        "hi": "वृद्धावस्था पेंशन",
-        "ta": "முதியோர் ஓய்வூதியம்",
-        "en": "Old-Age Pension"
+        "hi": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन",
+        "ta": "இந்திரா காந்தி தேசிய முதியோர் ஓய்வூதியம்",
+        "en": "Indira Gandhi National Old Age Pension"
       },
       "how": {
-        "hi": "आधार कार्ड, उम्र का प्रमाण और बैंक पासबुक लेकर अपनी ग्राम पंचायत या जन सेवा केंद्र जाइए।",
-        "ta": "ஆதார் அட்டை, வயதுச் சான்று, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகம் அல்லது இ-சேவை மையத்துக்குச் செல்லுங்கள்.",
-        "en": "Take your Aadhaar card, age proof and bank passbook to your Gram Panchayat or Common Service Centre."
+        "hi": "आधार कार्ड, उम्र का प्रमाण, बीपीएल राशन कार्ड और बैंक पासबुक लेकर ग्राम पंचायत, ब्लॉक ऑफिस या जन सेवा केंद्र पर आवेदन कीजिए। पेंशन हर महीने सीधे बैंक खाते में आती है।",
+        "ta": "ஆதார் அட்டை, வயதுச் சான்று, வறுமைக் கோட்டு ரேஷன் அட்டை, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகம் அல்லது இ-சேவை மையத்தில் விண்ணப்பியுங்கள். ஓய்வூதியம் மாதந்தோறும் வங்கிக் கணக்கில் வரும்.",
+        "en": "Take your Aadhaar card, age proof, BPL ration card and bank passbook to the Gram Panchayat, block office or Common Service Centre. The pension is paid into your bank account every month."
       }
     },
     {
-      "id": "widow_pension",
-      "rule": "widow AND age >= 18",
+      "id": "ignwps_widow",
+      "rule": "widow AND age >= 40",
       "eligibility": {
         "all": [
           {
             "field": "widow",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 40
+          }
+        ]
+      },
+      "name": {
+        "hi": "इंदिरा गांधी राष्ट्रीय विधवा पेंशन",
+        "ta": "இந்திரா காந்தி தேசிய விதவை ஓய்வூதியம்",
+        "en": "Indira Gandhi National Widow Pension"
+      },
+      "how": {
+        "hi": "पति का मृत्यु प्रमाण पत्र, आधार कार्ड, बीपीएल राशन कार्ड और बैंक पासबुक लेकर ब्लॉक ऑफिस या जन सेवा केंद्र पर आवेदन कीजिए।",
+        "ta": "கணவரின் இறப்புச் சான்றிதழ், ஆதார் அட்டை, வறுமைக் கோட்டு ரேஷன் அட்டை, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகம் அல்லது இ-சேவை மையத்தில் விண்ணப்பியுங்கள்.",
+        "en": "Apply at the block office or Common Service Centre with your husband's death certificate, Aadhaar card, BPL ration card and bank passbook."
+      }
+    },
+    {
+      "id": "igndps_disability",
+      "rule": "disability AND age >= 18",
+      "eligibility": {
+        "all": [
+          {
+            "field": "disability",
             "op": "==",
             "value": true
           },
@@ -70,70 +103,190 @@
         ]
       },
       "name": {
-        "hi": "विधवा पेंशन",
-        "ta": "விதவை ஓய்வூதியம்",
-        "en": "Widow Pension"
+        "hi": "इंदिरा गांधी राष्ट्रीय विकलांगता पेंशन",
+        "ta": "இந்திரா காந்தி தேசிய மாற்றுத்திறனாளி ஓய்வூதியம்",
+        "en": "Indira Gandhi National Disability Pension"
       },
       "how": {
-        "hi": "पति का मृत्यु प्रमाण पत्र, आधार कार्ड और बैंक पासबुक लेकर ब्लॉक ऑफिस में आवेदन कीजिए।",
-        "ta": "கணவரின் இறப்புச் சான்றிதழ், ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகத்தில் விண்ணப்பியுங்கள்.",
-        "en": "Apply at the block office with your husband's death certificate, Aadhaar card and bank passbook."
+        "hi": "सरकारी अस्पताल का विकलांगता प्रमाण पत्र या यूडीआईडी कार्ड, आधार कार्ड, बीपीएल राशन कार्ड और बैंक पासबुक लेकर ब्लॉक ऑफिस या जन सेवा केंद्र पर आवेदन कीजिए।",
+        "ta": "அரசு மருத்துவமனையின் மாற்றுத்திறனாளிச் சான்றிதழ் அல்லது யுடிஐடி அட்டை, ஆதார் அட்டை, ரேஷன் அட்டை, வங்கிப் புத்தகத்துடன் தாலுகா அலுவலகம் அல்லது இ-சேவை மையத்தில் விண்ணப்பியுங்கள்.",
+        "en": "Take your disability certificate or UDID card from a government hospital, Aadhaar card, BPL ration card and bank passbook to the block office or Common Service Centre."
       }
     },
     {
-      "id": "ration_pds",
-      "rule": "low-income priority household: age >= 60 OR widow (Antyodaya priority groups; income is not asked)",
+      "id": "aay_ration",
+      "rule": "low_income",
       "eligibility": {
-        "any": [
+        "all": [
           {
-            "field": "age",
-            "op": ">=",
-            "value": 60
-          },
-          {
-            "field": "widow",
+            "field": "low_income",
             "op": "==",
             "value": true
           }
         ]
       },
       "name": {
-        "hi": "राशन सहायता, अंत्योदय कार्ड",
-        "ta": "ரேஷன் உதவி, அந்தியோதயா அட்டை",
-        "en": "Ration Support, Antyodaya card"
+        "hi": "अंत्योदय अन्न योजना राशन कार्ड",
+        "ta": "அந்தியோதயா அன்ன யோஜனா ரேஷன் அட்டை",
+        "en": "Antyodaya Anna Yojana ration card"
       },
       "how": {
-        "hi": "आधार और आय प्रमाण पत्र लेकर राशन दुकान या खाद्य आपूर्ति कार्यालय में आवेदन कीजिए। हर महीने सस्ता अनाज मिलेगा।",
-        "ta": "ஆதார், வருமானச் சான்றுடன் ரேஷன் கடை அல்லது வட்ட வழங்கல் அலுவலகத்தில் விண்ணப்பியுங்கள். மாதந்தோறும் மலிவு விலையில் அரிசி கிடைக்கும்.",
-        "en": "Apply at your ration shop or food supply office with Aadhaar and an income certificate. You will get low-cost grain every month."
+        "hi": "परिवार के सभी सदस्यों का आधार, आय प्रमाण पत्र और पते का प्रमाण लेकर खाद्य आपूर्ति कार्यालय या राशन दुकान पर आवेदन कीजिए। हर महीने 35 किलो अनाज मुफ़्त मिलता है।",
+        "ta": "குடும்ப உறுப்பினர் அனைவரின் ஆதார், வருமானச் சான்று, முகவரிச் சான்றுடன் வட்ட வழங்கல் அலுவலகம் அல்லது ரேஷன் கடையில் விண்ணப்பியுங்கள். மாதம் 35 கிலோ அரிசி இலவசமாகக் கிடைக்கும்.",
+        "en": "Apply at the food supply office or your ration shop with Aadhaar for every family member, an income certificate and address proof. You get 35 kg of free grain every month."
       }
     },
     {
-      "id": "farmer_support",
-      "rule": "owns farmland AND age >= 18",
+      "id": "pmkisan_farmer",
+      "rule": "owns_land",
       "eligibility": {
         "all": [
           {
             "field": "owns_land",
             "op": "==",
             "value": true
-          },
-          {
-            "field": "age",
-            "op": ">=",
-            "value": 18
           }
         ]
       },
       "name": {
-        "hi": "पीएम-किसान किसान सहायता",
-        "ta": "பிஎம்-கிசான் விவசாயி உதவி",
-        "en": "PM-KISAN Farmer Support"
+        "hi": "पीएम-किसान सम्मान निधि",
+        "ta": "பிஎம்-கிசான் சம்மான் நிதி",
+        "en": "PM-KISAN Samman Nidhi"
       },
       "how": {
-        "hi": "ज़मीन के कागज़, आधार कार्ड और बैंक पासबुक लेकर कृषि कार्यालय या जन सेवा केंद्र पर पंजीकरण कराइए। साल में छह हज़ार रुपये मिलते हैं।",
-        "ta": "நிலப் பட்டா, ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் வேளாண்மை அலுவலகம் அல்லது இ-சேவை மையத்தில் பதிவு செய்யுங்கள். ஆண்டுக்கு ஆறாயிரம் ரூபாய் கிடைக்கும்.",
-        "en": "Take your land record, Aadhaar card and bank passbook to the agriculture office or Common Service Centre to register. You get six thousand rupees a year."
+        "hi": "ज़मीन के कागज़ यानी खतौनी, आधार कार्ड और बैंक पासबुक लेकर जन सेवा केंद्र या कृषि कार्यालय पर पंजीकरण कराइए। साल में छह हज़ार रुपये तीन किस्तों में मिलते हैं।",
+        "ta": "நிலப் பட்டா அல்லது சிட்டா, ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் வேளாண்மை அலுவலகம் அல்லது இ-சேவை மையத்தில் பதிவு செய்யுங்கள். ஆண்டுக்கு ஆறாயிரம் ரூபாய் மூன்று தவணைகளில் கிடைக்கும்.",
+        "en": "Register at the Common Service Centre or agriculture office with your land record, Aadhaar card and bank passbook. You get six thousand rupees a year in three instalments."
+      }
+    },
+    {
+      "id": "ayushman_health",
+      "rule": "low_income OR age >= 70",
+      "eligibility": {
+        "any": [
+          {
+            "field": "low_income",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 70
+          }
+        ]
+      },
+      "name": {
+        "hi": "आयुष्मान भारत स्वास्थ्य बीमा",
+        "ta": "ஆயுஷ்மான் பாரத் மருத்துவக் காப்பீடு",
+        "en": "Ayushman Bharat health cover"
+      },
+      "how": {
+        "hi": "आधार कार्ड और राशन कार्ड लेकर जन सेवा केंद्र या किसी सरकारी अस्पताल के आयुष्मान मित्र के पास जाइए और आयुष्मान कार्ड बनवाइए। हर साल पाँच लाख रुपये तक का इलाज मुफ़्त होता है।",
+        "ta": "ஆதார் அட்டை, ரேஷன் அட்டையுடன் இ-சேவை மையம் அல்லது அரசு மருத்துவமனையின் ஆயுஷ்மான் மித்ரா உதவி மையத்தில் ஆயுஷ்மான் அட்டை பெறுங்கள். ஆண்டுக்கு ஐந்து லட்சம் ரூபாய் வரை இலவச சிகிச்சை கிடைக்கும்.",
+        "en": "Take your Aadhaar card and ration card to a Common Service Centre or the Ayushman Mitra desk at a government hospital to get your Ayushman card. It covers free treatment up to five lakh rupees a year."
+      }
+    },
+    {
+      "id": "ujjwala_lpg",
+      "rule": "gender female AND low_income",
+      "eligibility": {
+        "all": [
+          {
+            "field": "gender",
+            "op": "==",
+            "value": "female"
+          },
+          {
+            "field": "low_income",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "name": {
+        "hi": "प्रधानमंत्री उज्ज्वला योजना, मुफ़्त गैस कनेक्शन",
+        "ta": "பிரதமர் உஜ்வாலா திட்டம், இலவச எரிவாயு இணைப்பு",
+        "en": "PM Ujjwala Yojana, free LPG connection"
+      },
+      "how": {
+        "hi": "आधार कार्ड, राशन कार्ड और बैंक पासबुक लेकर अपनी नज़दीकी गैस एजेंसी पर केवाईसी फ़ॉर्म भरिए। कनेक्शन घर की महिला के नाम पर मुफ़्त मिलता है।",
+        "ta": "ஆதார் அட்டை, ரேஷன் அட்டை, வங்கிப் புத்தகத்துடன் அருகிலுள்ள எரிவாயு ஏஜென்சியில் கேஒய்சி படிவத்தை நிரப்புங்கள். இணைப்பு வீட்டுப் பெண்ணின் பெயரில் இலவசமாகக் கிடைக்கும்.",
+        "en": "Fill in the KYC form at your nearest LPG gas agency with your Aadhaar card, ration card and bank passbook. The connection is given free in the name of the woman of the house."
+      }
+    },
+    {
+      "id": "apy_pension",
+      "rule": "age >= 18 AND age <= 40",
+      "eligibility": {
+        "all": [
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 18
+          },
+          {
+            "field": "age",
+            "op": "<=",
+            "value": 40
+          }
+        ]
+      },
+      "name": {
+        "hi": "अटल पेंशन योजना",
+        "ta": "அடல் ஓய்வூதியத் திட்டம்",
+        "en": "Atal Pension Yojana"
+      },
+      "how": {
+        "hi": "जिस बैंक या डाकघर में आपका बचत खाता है, वहाँ आधार कार्ड और मोबाइल नंबर लेकर अटल पेंशन फ़ॉर्म भरिए। हर महीने थोड़ी रकम जमा करने पर साठ साल के बाद हज़ार से पाँच हज़ार रुपये महीना पेंशन मिलती है।",
+        "ta": "உங்கள் சேமிப்புக் கணக்கு உள்ள வங்கி அல்லது அஞ்சல் அலுவலகத்தில் ஆதார் அட்டை, மொபைல் எண்ணுடன் அடல் பென்ஷன் படிவத்தை நிரப்புங்கள். மாதம் சிறு தொகை செலுத்தினால், அறுபது வயதுக்குப் பிறகு மாதம் ஆயிரம் முதல் ஐந்தாயிரம் ரூபாய் ஓய்வூதியம் கிடைக்கும்.",
+        "en": "At the bank or post office where you have a savings account, fill in the Atal Pension form with your Aadhaar card and mobile number. A small monthly saving gives you a pension of one to five thousand rupees a month after age sixty."
+      }
+    },
+    {
+      "id": "pmayg_housing",
+      "rule": "low_income",
+      "eligibility": {
+        "all": [
+          {
+            "field": "low_income",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "name": {
+        "hi": "प्रधानमंत्री आवास योजना ग्रामीण",
+        "ta": "பிரதமர் வீட்டுவசதித் திட்டம், கிராமப்புறம்",
+        "en": "PM Awas Yojana Gramin, rural housing"
+      },
+      "how": {
+        "hi": "आधार कार्ड, मनरेगा जॉब कार्ड और बैंक पासबुक लेकर ग्राम पंचायत या ब्लॉक विकास कार्यालय में अपना नाम आवास सूची में जुड़वाइए। पक्का घर बनाने के लिए किस्तों में पैसा मिलता है।",
+        "ta": "ஆதார் அட்டை, நூறு நாள் வேலை அட்டை, வங்கிப் புத்தகத்துடன் ஊராட்சி அலுவலகம் அல்லது வட்டார வளர்ச்சி அலுவலகத்தில் வீட்டுவசதிப் பட்டியலில் உங்கள் பெயரைச் சேர்க்கச் சொல்லுங்கள். கான்கிரீட் வீடு கட்ட தவணைகளில் பணம் கிடைக்கும்.",
+        "en": "Take your Aadhaar card, MGNREGA job card and bank passbook to the Gram Panchayat or Block Development Office to get your name on the housing list. Money to build a pucca house is paid in instalments."
+      }
+    },
+    {
+      "id": "pmmvy_maternity",
+      "rule": "pregnant",
+      "eligibility": {
+        "all": [
+          {
+            "field": "pregnant",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "name": {
+        "hi": "प्रधानमंत्री मातृ वंदना योजना",
+        "ta": "பிரதமர் மாத்ரு வந்தனா திட்டம்",
+        "en": "PM Matru Vandana Yojana, maternity benefit"
+      },
+      "how": {
+        "hi": "मातृ-शिशु सुरक्षा कार्ड, आधार कार्ड और बैंक पासबुक लेकर अपने आंगनवाड़ी केंद्र या आशा दीदी के पास पंजीकरण कराइए। पहले बच्चे पर पाँच हज़ार रुपये सीधे बैंक खाते में आते हैं।",
+        "ta": "தாய்-சேய் நலப் பாதுகாப்பு அட்டை, ஆதார் அட்டை, வங்கிப் புத்தகத்துடன் உங்கள் அங்கன்வாடி மையம் அல்லது கிராம சுகாதார செவிலியரிடம் பதிவு செய்யுங்கள். முதல் குழந்தைக்கு ஐந்தாயிரம் ரூபாய் நேரடியாக வங்கிக் கணக்கில் வரும்.",
+        "en": "Register at your Anganwadi centre or with your ASHA worker, taking your Mother and Child Protection card, Aadhaar card and bank passbook. For the first child, five thousand rupees is paid straight into your bank account."
       }
     }
   ],

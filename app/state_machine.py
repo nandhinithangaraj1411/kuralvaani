@@ -66,6 +66,10 @@ TEXT = {
         "simple_age60": "क्या आपकी उम्र साठ साल या उससे ज़्यादा है? हाँ या ना बोलिए।",
         "ask_widow": "क्या आप विधवा हैं? हाँ या ना बोलिए।",
         "ask_land": "क्या आपके नाम पर खेती की ज़मीन है? हाँ या ना बोलिए।",
+        "ask_income": "क्या आपका परिवार कम आमदनी वाला है, जैसे बीपीएल या अंत्योदय राशन कार्ड वाला? हाँ या ना बोलिए।",
+        "ask_disability": "क्या आप दिव्यांग हैं, यानी आपको कोई विकलांगता है? हाँ या ना बोलिए।",
+        "ask_pregnant": "क्या आप अभी गर्भवती हैं? हाँ या ना बोलिए।",
+        "simple_female": "क्या आप महिला हैं? हाँ या ना बोलिए।",
         "schemes_intro": "अच्छी ख़बर। आप इन {n} योजनाओं के लिए आवेदन कर सकते हैं।",
         "schemes_intro_one": "अच्छी ख़बर। आप इस एक योजना के लिए आवेदन कर सकते हैं।",
         "scheme_line": "{i}. {name}। {how}",
@@ -122,6 +126,10 @@ TEXT = {
         "simple_age60": "உங்கள் வயது அறுபது அல்லது அதற்கு மேலா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "ask_widow": "நீங்கள் கணவரை இழந்தவரா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "ask_land": "உங்கள் பெயரில் விவசாய நிலம் இருக்கிறதா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_income": "உங்கள் குடும்பம் குறைந்த வருமானக் குடும்பமா, உதாரணமாக வறுமைக் கோட்டு அல்லது அந்தியோதயா ரேஷன் அட்டை உள்ளதா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_disability": "நீங்கள் மாற்றுத்திறனாளியா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_pregnant": "நீங்கள் இப்போது கர்ப்பமாக இருக்கிறீர்களா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "simple_female": "நீங்கள் பெண்ணா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "schemes_intro": "நல்ல செய்தி. நீங்கள் இந்த {n} திட்டங்களுக்கு விண்ணப்பிக்கலாம்.",
         "schemes_intro_one": "நல்ல செய்தி. நீங்கள் இந்த ஒரு திட்டத்திற்கு விண்ணப்பிக்கலாம்.",
         "scheme_line": "{i}. {name}. {how}",
@@ -178,6 +186,10 @@ TEXT = {
         "simple_age60": "Are you sixty years old or more? Please say yes or no.",
         "ask_widow": "Are you a widow? Please say yes or no.",
         "ask_land": "Do you own farmland in your name? Please say yes or no.",
+        "ask_income": "Is your family a low-income household, for example with a BPL or Antyodaya ration card? Please say yes or no.",
+        "ask_disability": "Do you have a disability? Please say yes or no.",
+        "ask_pregnant": "Are you pregnant at the moment? Please say yes or no.",
+        "simple_female": "Are you a woman? Please say yes or no.",
         "schemes_intro": "Good news. You can apply for these {n} schemes.",
         "schemes_intro_one": "Good news. You can apply for this one scheme.",
         "scheme_line": "{i}. {name}. {how}",
@@ -200,7 +212,15 @@ STEPS = {
     "offer_fix", "ask_age", "confirm_age", "simple_age60", "ask_widow", "ask_land",
     "offer_apply", "offer_address", "anything_else", "ask_lang", "end",
     "ask_name", "confirm_name", "rep_age", "rep_confirm_age", "ask_gender",
+    "elig_gender", "simple_female", "ask_pregnant", "ask_income", "ask_disability",
 }
+
+# Eligibility questions after age + gender, in the order they are asked: (slot, step).
+# widow / pregnant are only asked of women (see Turn.next_elig_step).
+ELIG_YESNO = (("widow", "ask_widow"), ("pregnant", "ask_pregnant"), ("low_income", "ask_income"),
+              ("disability", "ask_disability"), ("owns_land", "ask_land"))
+ELIG_SLOTS = ("age", "gender", "widow", "pregnant", "low_income", "disability", "owns_land")
+PREGNANCY_MAX_AGE = 50  # don't ask older women whether they are pregnant
 
 DEFAULT_STATE = {
     "step": "ask_intent",
@@ -213,8 +233,9 @@ DEFAULT_STATE = {
     "mismatch": 0,         # consecutive utterances in the *other* language
     "lang_asked": False,
     "return_step": None,
-    "slots": {"candidate": None, "buffer": "", "pension_id": None, "age": None,
-              "widow": None, "owns_land": None, "offer": None},
+    "slots": {"candidate": None, "buffer": "", "pension_id": None, "age": None, "gender": None,
+              "widow": None, "pregnant": None, "low_income": None, "disability": None,
+              "owns_land": None, "offer": None},
     # Session report: the person's details, what happened, and where to return to.
     "profile": {"name": None, "age": None, "gender": None},
     "session": {},
@@ -400,6 +421,8 @@ class Turn:
         elif step == "offer_address":
             c = nearest_centre()
             self.say("nearest_q", name=c["name"] if c else "")
+        elif step == "elig_gender":
+            self.say("ask_gender")
         elif step == "ask_lang":
             self.say("lang_q", both=True)
         elif step == "end":
@@ -417,8 +440,8 @@ class Turn:
         self.say(key)
         if st["fails"] >= 2 and not st["simple"]:
             st["simple"] = True
-            st["step"] = {"ask_intent": "simple_pension_q", "ask_age": "simple_age60"}.get(
-                st["step"], st["step"])
+            st["step"] = {"ask_intent": "simple_pension_q", "ask_age": "simple_age60",
+                          "elig_gender": "simple_female"}.get(st["step"], st["step"])
             if st["step"] == "pension_id":
                 st["digit_mode"] = True
             self.say("simple_switch")
@@ -490,17 +513,38 @@ class Turn:
             self.report = build_report(st)
             self.say("report_ready", name=p["name"])
             back, st["report_return"] = st["report_return"], None
+            if back in ("elig_gender", "simple_female"):  # the report just asked their gender
+                return self.next_elig_step()
             if back:
                 st["step"] = back
                 return self.ask()
             return self.to_anything_else()
         self.ask()
 
+    def next_elig_step(self):
+        """After age: ask the first eligibility question still unanswered, else list the schemes."""
+        st, s = self.st, self.st["slots"]
+        if s["gender"] is None and st["profile"]["gender"]:  # already told us (e.g. for the report)
+            s["gender"] = st["profile"]["gender"]
+        if s["gender"] is None:
+            st["step"] = "simple_female" if st["simple"] else "elig_gender"
+            return self.ask()
+        if s["gender"] != "female":  # widow / pregnant are only asked of women
+            s["widow"] = False if s["widow"] is None else s["widow"]
+            s["pregnant"] = False if s["pregnant"] is None else s["pregnant"]
+        elif s["pregnant"] is None and (s["age"] or 0) >= PREGNANCY_MAX_AGE:
+            s["pregnant"] = False
+        for slot, step in ELIG_YESNO:
+            if s[slot] is None:
+                st["step"] = step
+                return self.ask()
+        return self.show_schemes()
+
     def show_schemes(self):
         st, s = self.st, self.st["slots"]
         matches = [sc for sc in DATA["schemes"] if eligible(sc, s)]
         # record this eligibility check (a new check replaces an older one)
-        st["session"]["eligibility"] = {"age": s["age"], "widow": s["widow"], "owns_land": s["owns_land"]}
+        st["session"]["eligibility"] = {k: s[k] for k in ELIG_SLOTS}
         st["session"]["schemes"] = [sc["id"] for sc in matches]
         st["session"].pop("applied", None)
         st["session"].pop("apply_declined", None)
@@ -759,9 +803,9 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
     if step == "confirm_age":
         if yn is True:
             turn.ok()
-            s["age"], st["step"] = s["candidate"], "ask_widow"
+            s["age"] = s["candidate"]
             st["profile"]["age"] = s["candidate"]  # reused by the report
-            return turn.ask()
+            return turn.next_elig_step()
         if yn is False:  # back one step
             s["candidate"], st["step"] = None, "ask_age"
             turn.ok()
@@ -782,22 +826,37 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             return turn.ask()
         turn.ok()
         # yes/no mode only needs to know the 60+ threshold; any adult age works otherwise
-        s["age"], st["step"] = (60 if yn else 45), "ask_widow"
-        return turn.ask()
+        s["age"] = 60 if yn else 45
+        return turn.next_elig_step()
 
-    if step == "ask_widow":
+    if step == "elig_gender":
+        gender = _first(texts, nlu.parse_gender)
+        if not gender:
+            return turn.fail("gender_missing", ask=False)
+        turn.ok()
+        s["gender"] = st["profile"]["gender"] = gender  # also reused by the report
+        return turn.next_elig_step()
+
+    if step == "simple_female":
+        if yn is None:
+            gender = _first(texts, nlu.parse_gender)  # they said "woman"/"man" anyway
+            if not gender:
+                return turn.fail("yesno_missing")
+            s["gender"] = st["profile"]["gender"] = gender
+        elif yn:
+            s["gender"] = st["profile"]["gender"] = "female"
+        else:  # "no": not a woman, but we don't know male vs other, so keep the profile blank
+            s["gender"] = "not_female"
+        turn.ok()
+        return turn.next_elig_step()
+
+    elig_slot = next((slot for slot, q in ELIG_YESNO if q == step), None)
+    if elig_slot:  # ask_widow, ask_pregnant, ask_income, ask_disability, ask_land
         if yn is None:
             return turn.fail("yesno_missing")
         turn.ok()
-        s["widow"], st["step"] = yn, "ask_land"
-        return turn.ask()
-
-    if step == "ask_land":
-        if yn is None:
-            return turn.fail("yesno_missing")
-        turn.ok()
-        s["owns_land"] = yn
-        return turn.show_schemes()
+        s[elig_slot] = yn
+        return turn.next_elig_step()
 
     if step == "offer_apply":
         if yn is None:
@@ -805,8 +864,8 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
         turn.ok()
         sc = scheme(s["offer"] or "")
         if yn and sc:
-            ref = file_request("scheme_application", {"scheme": sc["id"], "age": s["age"], "widow": s["widow"],
-                                                       "owns_land": s["owns_land"]}, st["lang"])
+            ref = file_request("scheme_application", {"scheme": sc["id"], **{k: s[k] for k in ELIG_SLOTS}},
+                               st["lang"])
             turn.ticket = {"ref": ref, "kind": sc["id"], "title": sc["name"][st["lang"]]}
             st["session"]["applied"] = {"scheme": sc["id"], "ref": ref}
             return turn.to_anything_else("applied", name=sc["name"], ref=spaced(ref))
