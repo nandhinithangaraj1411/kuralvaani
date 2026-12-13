@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 import random
+import re
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -435,6 +436,74 @@ def scheme(sid: str) -> dict | None:
 
 
 # --------------------------------------------------------------------------- #
+# Result cards: what was just spoken, as structured data for the screen. Display only: nothing in
+# the conversation reads them. Text is in the active language; `status` is the language-free key
+# the browser uses to pick the badge colour.
+# --------------------------------------------------------------------------- #
+
+CARD_TEXT = {
+    "hi": {
+        "title": {"pension": "पेंशन की स्थिति", "schemes": "आपके लिए योजनाएँ",
+                  "complaint_filed": "शिकायत दर्ज हुई", "complaint_status": "शिकायत की स्थिति"},
+        "status": {"stopped": "रुकी हुई है", "active": "चालू है", "received": "मिल गई है",
+                   "under_review": "जाँच चल रही है", "approved": "मंज़ूर हो गई"},
+        "labels": {"reason": "वजह", "monthly": "हर महीने", "pending": "रुकी हुई रकम",
+                   "deadline": "आख़िरी तारीख़", "ticket": "आपका नंबर", "ref": "शिकायत नंबर",
+                   "text": "आपकी शिकायत", "next_step": "आगे क्या होगा"},
+    },
+    "ta": {
+        "title": {"pension": "ஓய்வூதிய நிலை", "schemes": "உங்களுக்கான திட்டங்கள்",
+                  "complaint_filed": "புகார் பதிவானது", "complaint_status": "புகார் நிலை"},
+        "status": {"stopped": "நிறுத்தப்பட்டுள்ளது", "active": "செயலில் உள்ளது", "received": "பெறப்பட்டது",
+                   "under_review": "பரிசீலனையில் உள்ளது", "approved": "ஏற்கப்பட்டது"},
+        "labels": {"reason": "காரணம்", "monthly": "மாதத் தொகை", "pending": "நிலுவைத் தொகை",
+                   "deadline": "கடைசி தேதி", "ticket": "உங்கள் எண்", "ref": "புகார் எண்",
+                   "text": "உங்கள் புகார்", "next_step": "அடுத்து என்ன"},
+    },
+    "en": {
+        "title": {"pension": "Pension status", "schemes": "Schemes for you",
+                  "complaint_filed": "Complaint registered", "complaint_status": "Complaint status"},
+        "status": {"stopped": "Stopped", "active": "Active", "received": "Received",
+                   "under_review": "Under review", "approved": "Approved"},
+        "labels": {"reason": "Reason", "monthly": "Every month", "pending": "Amount held up",
+                   "deadline": "Last date", "ticket": "Your number", "ref": "Complaint number",
+                   "text": "Your complaint", "next_step": "What happens next"},
+    },
+}
+
+
+def _card(kind: str, lang: str | None, status: str | None = None, **data) -> dict:
+    txt = CARD_TEXT[lang or "en"]
+    card = {"type": kind, "title": txt["title"][kind], "labels": txt["labels"], **data}
+    if status:
+        card["status"], card["status_label"] = status, txt["status"].get(status, status)
+    return card
+
+
+def pension_card(rec: dict, lang: str | None, ticket: str | None = None) -> dict:
+    lg = lang or "en"
+    return _card("pension", lang, rec.get("status"), reason=(rec.get("reason_text") or {}).get(lg),
+                 monthly=rec.get("monthly_amount"), pending=rec.get("amount_pending"),
+                 deadline=long_date(rec["deadline_date"])[lg] if rec.get("deadline_date") else None,
+                 ticket=ticket)
+
+
+def schemes_card(matches: list[dict], lang: str | None) -> dict:
+    """Name + the first sentence of how to apply (the rest, e.g. the amount, is spoken)."""
+    lg = lang or "en"
+    return _card("schemes", lang, items=[{"name": sc["name"][lg], "how": re.split(r"(?<=[.।])\s+", sc["how"][lg])[0]}
+                                         for sc in matches])
+
+
+def complaint_filed_card(ref: str, text: str, lang: str | None) -> dict:
+    return _card("complaint_filed", lang, "received", ref=ref, text=text)
+
+
+def complaint_status_card(c: dict, lang: str | None) -> dict:
+    return _card("complaint_status", lang, c.get("stage"), ref=c["ref"], next_step=c["next_step"][lang or "en"])
+
+
+# --------------------------------------------------------------------------- #
 
 class Turn:
     def __init__(self, st: dict):
@@ -443,6 +512,7 @@ class Turn:
         self.listen = True
         self.ticket = None
         self.report = None
+        self.card = None  # result card for the screen, see CARD_TEXT
 
     def say(self, key: str, both: bool = False, **kw):
         langs = ["hi", "ta"] if both or not self.st["lang"] else [self.st["lang"]]
@@ -561,6 +631,7 @@ class Turn:
             checks.append({"ref": ref, "found": True, "title": c["title"],
                            "status": c["status_text"], "next": c["next_step"], "stage": c.get("stage")})
             st["session"]["status_checks"] = checks[-5:]
+            self.card = complaint_status_card(c, st["lang"])
             return self.to_anything_else("track_found", ref=spaced(ref), title=c["title"],
                                          status=c["status_text"], next=c["next_step"])
         s["ref_tries"] += 1
@@ -651,6 +722,7 @@ class Turn:
         st["session"].pop("apply_declined", None)
         if not matches:
             return self.to_anything_else("no_schemes")
+        self.card = schemes_card(matches, st["lang"])
         if len(matches) == 1:
             self.say("schemes_intro_one")
         else:
@@ -792,6 +864,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
         turn.ticket = {"ref": ref, "kind": "citizen_complaint", "title": s["complaint"]}
         st["session"].setdefault("complaints_filed", []).append({"ref": ref, "text": s["complaint"]})
         st["session"]["complaints_filed"] = st["session"]["complaints_filed"][-5:]
+        turn.card = complaint_filed_card(ref, s["complaint"], st["lang"])
         return turn.to_anything_else("complaint_filed", ref=spaced(ref))
 
     if step in ("ask_intent", "anything_else", "simple_pension_q", "simple_elig_q"):
@@ -868,6 +941,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             turn.ok()
             s["pension_id"] = s["candidate"]
             st["session"]["pension_id"] = s["pension_id"]
+            turn.card = pension_card(rec, st["lang"])
             if rec.get("fix"):
                 st["step"] = "offer_fix"
                 if rec.get("monthly_amount") and rec.get("deadline_date"):
@@ -898,6 +972,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             rec = find_record(s["pension_id"] or "")
             ref = file_request(rec["fix"]["type"], {"pension_id": s["pension_id"]}, st["lang"])
             turn.ticket = {"ref": ref, "kind": rec["fix"]["type"], "title": rec["fix"]["label"][st["lang"]]}
+            turn.card = pension_card(rec, st["lang"], ticket=ref)
             g = GRIEVANCES[-1]
             g["follow_up"] = {"officer_call_by": (date.today() + timedelta(days=CALLBACK_DAYS)).isoformat(),
                               "call_to": rec["mobile"], "reminder_on": None}
@@ -1088,6 +1163,7 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
         "listen_lang": LISTEN_LANG[st["lang"] or st["probe"]],
         "ticket": turn.ticket,
         "report": turn.report,
+        "card": turn.card,
     }
 
 

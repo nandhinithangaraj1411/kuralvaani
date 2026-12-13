@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Space Grotesk: brand, headings, English · Rajdhani: Hindi · Catamaran: Tamil · Noto: fallbacks -->
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Catamaran:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&family=Inter:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Catamaran:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/landing.css">
 </head>
-<body data-screen="splash" data-state="idle" data-lang="">
+<body data-screen="landing" data-state="idle" data-lang="">
   <div class="bg-blob blob-a" aria-hidden="true"></div>
   <div class="bg-blob blob-b" aria-hidden="true"></div>
 
@@ -34,8 +35,105 @@
     </button>
   </header>
 
+  <!-- ============ Landing: the first thing on load (styles in landing.css) ============ -->
+  <main id="landing" class="landing" lang="en">
+    <div class="l-box">
+      <span class="l-badge" aria-hidden="true"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg></span>
+
+      <!-- The KuralVaani avatar lives here and nowhere else in the app -->
+      <div class="l-figure">
+        <p class="l-greet"><span><span lang="hi">नमस्ते</span> · <span lang="ta">வணக்கம்</span> · Welcome —</span> <b>I am KuralVaani</b></p>
+        <svg class="l-avatar" viewBox="-14 64 388 356" role="img" aria-label="KuralVaani, a smiling woman in a saree, waving hello">
+          <defs>
+            <linearGradient id="avSaree" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7CB7C"/><stop offset="1" stop-color="#D8922F"/></linearGradient>
+            <linearGradient id="avDisc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E7C78"/><stop offset="1" stop-color="#1B3A58"/></linearGradient>
+            <clipPath id="avBody"><path d="M96 424C94 332 112 284 182 260h36c70 24 88 72 90 164z"/></clipPath>
+          </defs>
+          <circle cx="200" cy="262" r="168" fill="url(#avDisc)"/>
+          <g class="av-bob">
+            <!-- hair behind, bun and jasmine -->
+            <path d="M200 88c-42 0-64 30-62 72 1 22 6 38 18 46 24 12 66 14 94 6 8-10 11-28 12-52 2-42-20-72-62-72z" fill="#1C1422"/>
+            <circle cx="260" cy="200" r="24" fill="#1C1422"/>
+            <g fill="#FFF6E3"><circle cx="243" cy="214" r="5.5"/><circle cx="252" cy="221" r="5.5"/><circle cx="263" cy="223" r="5.5"/><circle cx="274" cy="219" r="5.5"/><circle cx="281" cy="210" r="5.5"/><circle cx="284" cy="199" r="5.5"/></g>
+            <!-- neck, blouse, saree -->
+            <path d="M181 205h38v60l-19 34-19-34z" fill="#B87850"/>
+            <path d="M181 250c-6 10-14 14-26 18l45 42 45-42c-12-4-20-8-26-18z" fill="#CC8E62"/>
+            <path d="M96 424C94 332 108 290 160 266c8 26 22 40 40 40s32-14 40-40c52 24 68 66 68 158z" fill="#1F8F63"/>
+            <g clip-path="url(#avBody)">
+              <path d="M236 254h94v176H98c4-40 30-62 66-86 36-24 60-48 72-90z" fill="url(#avSaree)"/>
+              <g fill="none" stroke="#A9661C" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round">
+              <path d="M262 274c-12 44-44 74-82 102-18 14-28 28-32 48"/><path d="M284 292c-10 44-38 76-70 102-12 10-18 20-20 30"/><path d="M300 320c-8 40-28 70-54 104"/>
+              </g>
+              <path d="M234 260c-12 34-36 58-72 82-36 24-62 46-66 82" fill="none" stroke="#A8324A" stroke-width="15"/>
+              <path d="M234 260c-12 34-36 58-72 82-36 24-62 46-66 82" fill="none" stroke="#FFDF9E" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round"/>
+            </g>
+            <!-- necklace -->
+            <path d="M172 264c6 18 16 27 28 27s22-9 28-27" fill="none" stroke="#FFD27A" stroke-width="3.5" stroke-linecap="round"/><circle cx="200" cy="294" r="5.5" fill="#FFD27A"/>
+            <g class="av-head">
+              <ellipse cx="149" cy="172" rx="8" ry="12" fill="#B87850"/><ellipse cx="251" cy="172" rx="8" ry="12" fill="#B87850"/>
+              <path d="M149 150c0-38 22-54 51-54s51 16 51 54c0 46-24 80-51 80s-51-34-51-80z" fill="#CC8E62"/>
+              <!-- hair: centre parting -->
+              <path d="M200 90c-38-2-60 26-56 78 8-26 26-42 56-54z" fill="#1C1422"/><path d="M200 90c38-2 60 26 56 78-8-26-26-42-56-54z" fill="#1C1422"/>
+              <path d="M200 92v21" stroke="#A8324A" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="200" cy="141" r="5.5" fill="#C2253F"/>
+              <g fill="none" stroke="#2A1A20" stroke-width="3.2" stroke-linecap="round"><path d="M167 152c6-5 14-6 21-3"/><path d="M212 149c7-3 15-2 21 3"/></g>
+              <g class="av-eyes">
+              <ellipse cx="178" cy="168" rx="5.2" ry="6.6" fill="#2A1A20"/><ellipse cx="222" cy="168" rx="5.2" ry="6.6" fill="#2A1A20"/>
+              <circle cx="180" cy="165.5" r="1.8" fill="#fff"/><circle cx="224" cy="165.5" r="1.8" fill="#fff"/>
+              <g fill="none" stroke="#2A1A20" stroke-width="2.8" stroke-linecap="round"><path d="M168 166c4-6 14-8 20-2"/><path d="M212 164c6-6 16-4 20 2"/></g>
+              </g>
+              <path d="M200 172c-2 7-4 11-4 13 1 3 6 3 8 1" fill="none" stroke="#A4683F" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="166" cy="190" r="9" fill="#E08A6A" opacity=".4"/><circle cx="234" cy="190" r="9" fill="#E08A6A" opacity=".4"/>
+              <path d="M180 198c10 5 30 5 40 0-3 13-11 19-20 19s-17-6-20-19z" fill="#8E2A3B"/><path d="M184 200c10 3.5 22 3.5 32 0-1 4-3 6-4 7h-24c-2-1-3-4-4-7z" fill="#fff"/>
+              <!-- earrings -->
+              <g fill="#FFD27A"><circle cx="148" cy="186" r="3.5"/><path d="M141 199a7.5 7.5 0 0 1 15 0z"/><circle cx="148.5" cy="203" r="2.5"/><circle cx="252" cy="186" r="3.5"/><path d="M244 199a7.5 7.5 0 0 1 15 0z"/><circle cx="251.5" cy="203" r="2.5"/></g>
+            </g>
+            <!-- waving arm: turns at the elbow -->
+            <path d="M116 318L72 368" stroke="#CC8E62" stroke-width="30" stroke-linecap="round"/>
+            <g class="av-arm">
+              <path d="M72 368L60 268" stroke="#CC8E62" stroke-width="25" stroke-linecap="round"/>
+              <g fill="#CC8E62"><rect x="38" y="222" width="40" height="46" rx="16"/>
+              <rect x="36.5" y="196" width="10" height="42" rx="5" transform="rotate(-10 41 238)"/><rect x="46.5" y="187" width="10.5" height="50" rx="5.2" transform="rotate(-3 52 237)"/><rect x="57.5" y="187" width="10.5" height="50" rx="5.2" transform="rotate(4 63 237)"/><rect x="68" y="196" width="10" height="42" rx="5" transform="rotate(11 73 238)"/>
+              <rect x="72" y="222" width="11" height="36" rx="5.5" transform="rotate(42 77 254)"/></g>
+              <path d="M46 244c8 5 18 5 25-1" fill="none" stroke="#A4683F" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+              <g fill="none" stroke-linecap="round" stroke-width="5"><path d="M48.5 284c8 3 18 2 26-1" stroke="#FFD27A"/><path d="M49.5 293c8 3 18 2 26-1" stroke="#3DD68C"/><path d="M50.5 302c8 3 18 2 26-1" stroke="#FFD27A"/></g>
+            </g>
+            <path d="M124 308L100 336" stroke="#1F8F63" stroke-width="39" stroke-linecap="round"/><path d="M84 327l27 23" stroke="#FFDF9E" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="l-copy">
+        <div class="l-brand">
+          <span class="l-name">KuralVaani</span>
+          <span class="l-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <h1 class="l-head"><span>The pension they earned.</span> <span>The help they qualify for.</span></h1>
+        <p class="l-punch"><span>Locked behind an app they can’t read.</span> <b>KuralVaani unlocks it — by voice.</b></p>
+        <p class="l-stat">Half of India’s eligible elders never get the welfare they’re owed.</p>
+        <ul class="l-pills" aria-label="Why it works">
+          <li style="--c: var(--l-blue)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg>Just speak</li>
+          <li style="--c: var(--l-green)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Fewer steps</li>
+          <li style="--c: var(--l-amber)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg>PDF to keep</li>
+          <li style="--c: var(--l-purple)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4V16H4z"/><path d="M8 9h8M8 12.5h5"/></svg>Your language</li>
+        </ul>
+        <ul class="l-can" aria-label="What you can do">
+          <li style="--c: var(--l-blue)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1.5 1.5 0 0 0-1.9-1.4L4.6 6.4A2 2 0 0 0 3 8.4V18a2.5 2.5 0 0 0 2.5 2.5h13A2.5 2.5 0 0 0 21 18V9.5A2.5 2.5 0 0 0 18.5 7H5"/><path d="M21 11.5h-4.5a2.25 2.25 0 0 0 0 4.5H21"/></svg>Pension</li>
+          <li style="--c: var(--l-green)"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4.5" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8v13M12 8S10.8 3 8 3a2.5 2.5 0 0 0 0 5h4zM12 8s1.2-5 4-5a2.5 2.5 0 0 1 0 5h-4z"/></svg>Schemes</li>
+          <li class="l-two"><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5l4 4M4 20l1-4.5L16 4.5a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.5 19 4 20z"/></svg><svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Complaints</li>
+        </ul>
+        <div class="l-cta">
+          <button id="landingStart" class="l-start" type="button">
+            <svg class="l-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg>
+            <span><span lang="hi">शुरू करें</span> · <span lang="ta">தொடங்கு</span> · Start</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
   <!-- ============ Screen 0: welcome splash ============ -->
-  <section id="splash" class="splash" aria-label="KuralVaani. No forms. No queues. Just your voice.">
+  <section id="splash" class="splash" hidden aria-label="KuralVaani. No forms. No queues. Just your voice.">
    <div class="splash-frame frame">
     <div class="splash-row">
       <button id="splashBtn" class="splash-mic" type="button" aria-label="Welcome to KuralVaani. Press to continue">
@@ -180,6 +278,9 @@
       <div id="captions" class="captions" aria-live="polite" aria-atomic="false"></div>
       <p id="heard" class="heard" aria-live="polite" hidden></p>
     </section>
+
+    <!-- Result card: filled by app.js from response.card, one renderer per type -->
+    <section id="resultCard" class="result-card" hidden></section>
 
     <div class="mic-zone">
       <div class="mic-wrap">

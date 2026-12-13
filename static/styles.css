@@ -529,6 +529,81 @@ body[data-state="listening"] .who-icon .ic-speak { display: none; }
 }
 .heard b { font-weight: 600; color: var(--ink-soft); margin-right: .4em; }
 
+/* ---------- result cards: one shell, four bodies ---------- */
+:is(body, .result-card)[data-feature="pension"] { --tone: #7DB8FF; }
+:is(body, .result-card)[data-feature="eligibility"] { --tone: var(--emerald-2); }
+:is(body, .result-card):is([data-feature="file_complaint"], [data-feature="complaint"]) { --tone: var(--amber-2); }
+:is(body, .result-card)[data-feature="track_status"] { --tone: #C4A8FF; }
+
+/* the screen takes on the active feature's accent */
+body[data-screen="main"][data-feature]:not([data-feature=""]) .blob-a { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 30%, transparent) 0%, transparent 70%); }
+body[data-feature]:not([data-feature=""]) .caption-card { border-color: color-mix(in srgb, var(--tone) 45%, transparent); }
+body[data-feature]:not([data-feature=""]) .caption-card.frame::after { border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
+body[data-feature]:not([data-feature=""]) .caption-card.frame::before { background: var(--tone); box-shadow: none; }
+
+/* shell */
+.result-card {
+  width: 100%; min-width: 0;
+  padding: clamp(16px, 2.6vw, 24px);
+  border-radius: var(--radius);
+  border: 2px solid color-mix(in srgb, var(--tone) 60%, transparent);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tone) 15%, var(--bg-1)), color-mix(in srgb, var(--tone) 5%, var(--bg-1)));
+  box-shadow: 0 24px 50px -34px rgba(0,0,0,.9);
+  animation: pop .5s var(--ease) both;
+}
+.result-card[hidden] { display: none; }
+.rc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 14px; border-bottom: 1.5px solid color-mix(in srgb, var(--tone) 30%, transparent); }
+.rc-icon { width: 50px; height: 50px; flex: none; border-radius: 16px; display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 20%, transparent); }
+.rc-icon svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rc-title { margin: 0; flex: 1 1 6em; min-width: 0; font-size: clamp(1.35rem, 4.4vw, 1.65rem); line-height: 1.2; font-weight: 700; color: var(--tone); }
+.rc-badge, .rc-count { margin: 0; padding: 8px 16px; border-radius: 999px; font-size: clamp(1.1rem, 3.4vw, 1.25rem); line-height: 1.2; font-weight: 700; color: #11151C; background: var(--tone); }
+.rc-badge[data-status="stopped"] { background: #FF8A80; }
+.rc-badge[data-status="active"], .rc-badge[data-status="approved"] { background: var(--emerald-2); }
+.rc-badge[data-status="received"] { background: #9CC9FF; }
+.rc-badge[data-status="under_review"] { background: var(--amber-2); }
+
+/* rows */
+.rc-body { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; padding-top: 14px; }
+.rc-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rc-row.wide { grid-column: 1 / -1; }
+.rc-label { font-size: clamp(1rem, 3vw, 1.1rem); font-weight: 600; color: var(--ink-soft); }
+.rc-value { display: block; font-size: clamp(1.25rem, 3.9vw, 1.45rem); line-height: 1.35; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.rc-value::first-letter { text-transform: uppercase; }
+.rc-row.num .rc-value { font-family: var(--f-latin); font-size: clamp(1.7rem, 6vw, 2.1rem); font-weight: 700; line-height: 1.15; letter-spacing: .03em; }
+.rc-row.ref .rc-value { font-family: var(--f-latin); font-size: clamp(1.8rem, 6.4vw, 2.2rem); font-weight: 700; line-height: 1.15; letter-spacing: .1em; color: var(--tone); font-variant-numeric: tabular-nums; }
+.rc-row.ref.big .rc-value { font-size: clamp(2.6rem, 11.5vw, 3.6rem); letter-spacing: .06em; }
+
+/* schemes list */
+.rc-schemes { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0 8px 0 0; display: grid; gap: 10px; max-height: min(38vh, 360px); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--tone) transparent; }
+.rc-schemes li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.rc-schemes strong { font-size: clamp(1.2rem, 3.8vw, 1.35rem); line-height: 1.25; color: var(--tone); }
+.rc-schemes span { font-size: clamp(1.08rem, 3.3vw, 1.18rem); line-height: 1.4; color: var(--ink); }
+.rc-schemes:focus-visible { outline: 3px solid var(--tone); outline-offset: 3px; }
+
+/* make room: smaller (still large) mic while a card is up; side by side on wide screens */
+.stage.has-card .mic-wrap { --mic: clamp(104px, 14vh, 140px); }
+.stage.has-card .mic-zone { margin-top: 0; }
+@media (max-width: 899px) {   /* phones: the mic stays docked at the bottom, whatever the card's length */
+  .stage.has-card .mic-zone {
+    position: sticky; bottom: 0; z-index: 3; align-self: stretch;
+    flex-direction: row; justify-content: center; gap: 10px;
+    margin: 0 -16px; padding: 14px 16px 6px;
+    background: linear-gradient(to bottom, transparent, var(--bg-1) 26%);
+  }
+  .stage.has-card .mic-wrap { --mic: 84px; flex: none; }
+  .stage.has-card .status { min-height: 0; text-align: left; }
+}
+@media (min-width: 900px) {
+  .stage.has-card {
+    max-width: 1180px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr;
+    align-content: center; justify-items: center; column-gap: 36px;
+  }
+  .stage.has-card > * { grid-column: 1; }
+  .stage.has-card > .result-card { grid-column: 2; grid-row: 1 / span 7; align-self: start; }
+  .rc-schemes { max-height: min(56vh, 560px); }
+}
+
 /* mic hero */
 .mic-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: -8px; }
 .mic-wrap {
@@ -666,7 +741,7 @@ body[data-state="speaking"] .status, body[data-state="thinking"] .status { color
   box-shadow: 0 0 40px -14px var(--emerald-glow);
   animation: pop .6s var(--ease) both;
 }
-.ticket[hidden] { display: none; }
+.ticket[hidden], .ticket.on-card { display: none; }
 .ticket-check {
   width: 58px; height: 58px; flex: none; border-radius: 50%;
   background: var(--emerald); display: grid; place-items: center;

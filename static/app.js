@@ -84,7 +84,8 @@
     ticket: $("ticket"), ticketLabel: $("ticketLabel"), ticketRef: $("ticketRef"),
     ticketTitle: $("ticketTitle"), notice: $("notice"), llm: $("llmBadge"),
     typeForms: [$("typeForm"), $("hubTypeForm")], typeInput: $("typeInput"),
-    reportBtn: $("reportBtn"), reportLabel: $("reportLabel"), printReport: $("printReport"),
+    reportBtn: $("reportBtn"), reportLabel: $("reportLabel"), printReport: $("printReport"), resultCard: $("resultCard"),
+    landing: $("landing"), landingStart: $("landingStart"),
     splash: $("splash"), splashBtn: $("splashBtn"),
     homeBtn: $("homeBtn"), homeLabel: $("homeLabel"),
     hub: $("hub"), hubTitle: $("hubTitle"), hubMic: $("hubMic"), hubStatus: $("hubStatus"),
@@ -161,10 +162,10 @@
   // ======================================================================
   // Screens
   // ======================================================================
-  // Screens: splash → picker → intro → hub ⇄ main, with a short fade/slide between them.
+  // Screens: landing → splash → picker → intro → hub ⇄ main, with a short fade/slide between them.
   let screenToken = 0;
   function showScreen(name) {
-    const screens = { splash: el.splash, picker: el.picker, intro: el.intro, hub: el.hub, main: el.assistant };
+    const screens = { landing: el.landing, splash: el.splash, picker: el.picker, intro: el.intro, hub: el.hub, main: el.assistant };
     const next = screens[name];
     const token = ++screenToken;
     el.body.dataset.screen = name;
@@ -415,6 +416,113 @@
   }
 
   // ======================================================================
+  // Result cards: a picture of what was just said. Purely visual: captions and voice don't use them.
+  // One renderer per card type; each only fills the body of the shared shell.
+  // ======================================================================
+  const CARD_FEATURE = {   // which feature's accent + icon a card wears
+    pension: "pension", schemes: "eligibility", complaint_filed: "file_complaint", complaint_status: "track_status",
+  };
+  const CARD_RENDERERS = {
+    pension: renderPensionCard,
+    schemes: renderSchemesCard,
+    complaint_filed: renderComplaintFiledCard,
+    complaint_status: renderComplaintStatusCard,
+  };
+  // Questions asked about the result: the card stays up until the talk moves on to something else.
+  const CARD_STEPS = new Set(["offer_fix", "offer_address", "offer_apply", "anything_else", "end", "ask_lang",
+    "ask_name", "confirm_name", "rep_age", "rep_confirm_age", "ask_gender"]);
+
+  // ---- small pieces shared by the renderers ----
+  const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+  const spacedRef = (ref) => String(ref).replace(/(\d{3})(\d{3})/, "$1 $2");
+  function cardBadge(card) {
+    const b = node("p", "rc-badge", card.status_label);
+    b.dataset.status = card.status;
+    return b;
+  }
+  function cardRow(label, value, cls) {
+    const row = node("div", `rc-row${cls ? ` ${cls}` : ""}`);
+    row.append(node("span", "rc-label", label), node("span", "rc-value", value));
+    return row;
+  }
+
+  /** Title row (icon + accent) and an empty body. */
+  function cardShell(card) {
+    const feature = CARD_FEATURE[card.type];
+    el.resultCard.dataset.feature = feature;
+    el.resultCard.dataset.type = card.type;
+    el.resultCard.lang = S.lang;
+    const head = node("div", "rc-head");
+    const icon = node("span", "rc-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.append(document.querySelector(`.hub-card[data-intent="${feature}"] svg`).cloneNode(true));
+    const title = node("h2", "rc-title", card.title);
+    title.id = "rcTitle";
+    el.resultCard.setAttribute("aria-labelledby", "rcTitle");
+    head.append(icon, title);
+    const body = node("div", "rc-body");
+    el.resultCard.replaceChildren(head, body);
+    return { head, body };
+  }
+
+  function renderPensionCard(card, { head, body }) {
+    if (card.status) head.append(cardBadge(card));
+    if (card.reason) body.append(cardRow(card.labels.reason, card.reason, "wide"));
+    if (card.monthly != null) body.append(cardRow(card.labels.monthly, rupees(card.monthly), "num"));
+    if (card.pending != null) body.append(cardRow(card.labels.pending, rupees(card.pending), "num"));
+    if (card.deadline) body.append(cardRow(card.labels.deadline, card.deadline, "wide"));
+    if (card.ticket) body.append(cardRow(card.labels.ticket, spacedRef(card.ticket), "wide ref"));
+  }
+
+  function renderSchemesCard(card, { head, body }) {
+    head.append(node("span", "rc-count", String(card.items.length)));
+    const list = node("ul", "rc-schemes");
+    list.tabIndex = 0;                     // keyboard users can scroll it
+    card.items.forEach((item) => {
+      const li = node("li");
+      li.append(node("strong", null, item.name), node("span", null, item.how));
+      list.append(li);
+    });
+    body.append(list);
+  }
+
+  function renderComplaintFiledCard(card, { head, body }) {
+    head.append(cardBadge(card));
+    body.append(
+      cardRow(card.labels.text, card.text, "wide"),
+      cardRow(card.labels.ref, spacedRef(card.ref), "wide ref big"),
+    );
+  }
+
+  function renderComplaintStatusCard(card, { head, body }) {
+    if (card.status) head.append(cardBadge(card));
+    body.append(
+      cardRow(card.labels.ref, spacedRef(card.ref), "wide ref"),
+      cardRow(card.labels.next_step, card.next_step, "wide"),
+    );
+  }
+
+  function showCard(card) {
+    const render = card && CARD_RENDERERS[card.type];
+    el.assistant.classList.toggle("has-card", !!render);
+    el.resultCard.hidden = !render;
+    // The green number box steps aside while the card shows that same number.
+    const number = render && (card.ref || card.ticket);
+    el.ticket.classList.toggle("on-card", !!number && spacedRef(number) === el.ticketRef.textContent);
+    if (!render) return el.resultCard.replaceChildren();
+    render(card, cardShell(card));
+    el.resultCard.style.animation = "none"; void el.resultCard.offsetWidth; el.resultCard.style.animation = "";
+  }
+
+  /** After each reply: new card, keep the current one, or clear it. Also tints the screen. */
+  function updateCard(resp) {
+    if (resp.card) showCard(resp.card);
+    else if (!CARD_STEPS.has(resp.state.step)) showCard(null);
+    const asking = ["ask_intent", "simple_pension_q", "simple_elig_q"].includes(resp.state.step);
+    el.body.dataset.feature = asking ? "" : resp.state.intent || "";
+  }
+
+  // ======================================================================
   // Session report → browser print → "Save as PDF"
   // (Chrome shapes Tamil/Devanagari correctly; no PDF library needed.)
   // ======================================================================
@@ -520,7 +628,6 @@
   }
 
   function onPickMic() {
-    console.log("[TEMP] picker mic clicked, state:", S.ui);
     // Same rule as the hub mic: a press means "I want to talk". It only ends the turn once something was said.
     if (S.ui === "listening" && S.heard) return stopListening(false);
     listenForLanguage();
@@ -578,7 +685,6 @@
       last = all[0] || last;
       pickHeard(last);
       const lang = matchLanguage(all);
-      console.log("[TEMP] picker speech result:", rec.lang, all, "->", lang);
       if (lang) finish(lang);           // match early, even on an interim result
     };
     rec.onerror = (e) => {
@@ -734,6 +840,8 @@
     notice(null);
     showScreen(screen);
     renderCaptions([]);
+    showCard(null);
+    el.body.dataset.feature = "";
     refreshChrome();
     send({ ...payload, lang: S.lang });
   }
@@ -811,7 +919,6 @@
           interim += r[0].transcript;
         }
       }
-      console.log("[TEMP] speech result:", el.body.dataset.screen, finalAlts ? "final" : "interim", finalAlts ? finalAlts[0].text : interim);
       showHeard(finalAlts ? finalAlts[0].text : interim.trim());
     };
     rec.onerror = (e) => {
@@ -900,6 +1007,7 @@
     renderCaptions(resp.segments);
     el.again.disabled = false;
     if (resp.ticket) showTicket(resp.ticket);
+    updateCard(resp);
     await speakThenListen(resp);
   }
 
@@ -949,14 +1057,12 @@
   el.cards.forEach((c) => c.addEventListener("click", () => chooseLanguage(c.dataset.lang)));
   el.pickMic.addEventListener("click", onPickMic);
   el.mic.addEventListener("click", onMic);
-  el.hubMic.addEventListener("click", () => {
-    console.log("[TEMP] hub mic clicked, state:", S.ui);
-    onMic();
-  });
+  el.hubMic.addEventListener("click", onMic);
   el.hubCards.forEach((c) => c.addEventListener("click", () => openFeature(c.dataset.intent)));
   el.homeBtn.addEventListener("click", goHub);
   el.again.addEventListener("click", onAgain);
   el.reportBtn.addEventListener("click", onReport);
+  el.landingStart.addEventListener("click", showSplash);   // into the existing onboarding
   el.splashBtn.addEventListener("click", leaveSplash);
   el.introSkip.addEventListener("click", finishIntro);
   el.introStart.addEventListener("click", finishIntro);
@@ -968,7 +1074,7 @@
     const screen = el.body.dataset.screen;
     if (screen === "intro" && e.key === "Escape") { e.preventDefault(); return finishIntro(); }
     if (screen === "splash" && (e.key === "Enter" || e.code === "Space" || e.key === "Escape")) { e.preventDefault(); return leaveSplash(); }
-    if (screen === "intro" || screen === "splash") return;
+    if (screen === "intro" || screen === "splash" || screen === "landing") return;
     if (e.target instanceof HTMLButtonElement) return;
     const onPicker = el.body.dataset.screen === "picker";
     if (e.code === "Space") { e.preventDefault(); onPicker ? onPickMic() : onMic(); }
@@ -995,16 +1101,16 @@
     el.llm.textContent = `LLM: ${c.llm}`;
   }).catch(() => { el.llm.textContent = "LLM: key not set"; });
 
-  // ---------- go: start on the language picker ----------
+  // ---------- go: start on the landing page ----------
   // Frame style experiment: /?frame=dots (default) | doc | corners | none
   const FRAMES = ["dots", "doc", "corners", "none"];
   el.body.dataset.frame = FRAMES.includes(params.get("frame")) ? params.get("frame") : "dots";
 
-  // /?lang=xx is a testing shortcut: skip the splash, picker and intro.
+  // /?lang=xx is a testing shortcut: skip the landing, splash, picker and intro.
   if (params.has("lang") && LANG_CODE[params.get("lang")]) {
     backToPicker(true);
     chooseLanguage(params.get("lang"), true);
   } else {
-    showSplash();
+    showScreen("landing");
   }
 })();
