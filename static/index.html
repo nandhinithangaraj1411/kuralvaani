@@ -18,6 +18,10 @@
   <div class="bg-blob blob-b" aria-hidden="true"></div>
 
   <header class="top">
+    <button id="homeBtn" class="home-btn" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v9.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V10"/></svg>
+      <span id="homeLabel"></span>
+    </button>
     <div class="brand" aria-label="KuralVaani">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg>
@@ -110,7 +114,60 @@
     </div>
   </main>
 
-  <!-- ============ Screen 3: assistant ============ -->
+  <!-- ============ Screen 3: home hub (voice first, or tap a feature) ============ -->
+  <main id="hub" class="hub" hidden>
+    <h1 id="hubTitle" class="hub-title"></h1>
+
+    <div class="hub-voice">
+      <div class="mic-wrap">
+        <span class="ring r1" aria-hidden="true"></span>
+        <span class="ring r2" aria-hidden="true"></span>
+        <span class="ring r3" aria-hidden="true"></span>
+        <button id="hubMic" class="mic" type="button">
+          <span class="mic-shimmer" aria-hidden="true"></span>
+          <svg class="mic-ic ic-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7"/></svg>
+          <span class="mic-ic ic-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="mic-ic ic-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+      <p id="hubStatus" class="status" role="status"></p>
+    </div>
+
+    <p id="hubPrompt" class="hub-prompt" aria-live="polite"></p>
+    <p id="hubHeard" class="heard hub-heard" aria-live="polite" hidden></p>
+
+    <div class="hub-grid" role="group" aria-labelledby="hubTitle">
+      <button class="hub-card" type="button" data-intent="pension">
+        <span class="hc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 7V5a1.5 1.5 0 0 0-1.9-1.4L4.6 6.4A2 2 0 0 0 3 8.4V18a2.5 2.5 0 0 0 2.5 2.5h13A2.5 2.5 0 0 0 21 18V9.5A2.5 2.5 0 0 0 18.5 7H5"/><path d="M21 11.5h-4.5a2.25 2.25 0 0 0 0 4.5H21"/></svg></span>
+        <span class="hc-name"></span>
+        <span class="hc-sub" lang="en">Pension status</span>
+      </button>
+      <button class="hub-card" type="button" data-intent="eligibility">
+        <span class="hc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4.5" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8v13M12 8S10.8 3 8 3a2.5 2.5 0 0 0 0 5h4zM12 8s1.2-5 4-5a2.5 2.5 0 0 1 0 5h-4z"/></svg></span>
+        <span class="hc-name"></span>
+        <span class="hc-sub" lang="en">What help can I get</span>
+      </button>
+      <button class="hub-card" type="button" data-intent="file_complaint">
+        <span class="hc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5l4 4M4 20l1-4.5L16 4.5a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.5 19 4 20z"/><path d="M18 15v6M15 18h6"/></svg></span>
+        <span class="hc-name"></span>
+        <span class="hc-sub" lang="en">File a complaint</span>
+      </button>
+      <button class="hub-card" type="button" data-intent="track_status">
+        <span class="hc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>
+        <span class="hc-name"></span>
+        <span class="hc-sub" lang="en">Check a complaint</span>
+      </button>
+    </div>
+
+    <form id="hubTypeForm" class="type-form" hidden>
+      <input type="text" autocomplete="off" aria-label="type">
+      <button type="submit" aria-label="send">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </main>
+
+  <!-- ============ Screen 4: assistant ============ -->
   <main id="assistant" class="stage" hidden>
     <section class="caption-card frame" aria-labelledby="whoLabel">
       <div class="who">

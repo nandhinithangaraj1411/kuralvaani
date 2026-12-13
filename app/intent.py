@@ -119,7 +119,7 @@ def language_choice(text: str) -> str | None:
 # Intent
 # --------------------------------------------------------------------------- #
 
-PENSION_EXACT = set(_norm_all("पेंशन पेन्शन पैंशन पेंसन pension penshan pinshan".split()))
+PENSION_EXACT = set(_norm_all("पेंशन पेन्शन पैंशन पेंसन pension pensions penshan pinshan".split()))
 PENSION_PREFIX = _norm_all("பென்ஷன் பென்சன் ஓய்வூதிய பெஞ்சன்".split())
 STATUS_PHRASES = _norm_all([
     " नहीं आई", " नहीं आया", " नहीं आयी", " नहीं मिली", " नहीं मिला", " रुक", " बंद ",
@@ -131,7 +131,7 @@ STATUS_PHRASES = _norm_all([
     " didn't get", " did not get", " not credited", " stopped", " status", " not paid", " missing",
 ])
 ELIG_EXACT = set(_norm_all("""
-योजना योजनाएं योजनाओं स्कीम मदद सहायता लाभ फायदा हक सुविधा
+योजना योजनाएं योजनाओं स्कीम स्कीम्स स्कीमें मदद हेल्प सहायता लाभ फायदा हक सुविधा
 yojana scheme schemes madad sahayata labh fayda claim help benefit benefits
 thittam udhavi udavi kidaikkum salugai
 """.split()))
@@ -141,10 +141,92 @@ ELIG_PHRASES = _norm_all([" क्या मिल", " मिल सकत", " �
                           " what help", " government help", " welfare"])
 
 
+# Complaint tracking. A "complaint" word on its own is enough; an "application" word also needs a
+# tracking word, so "I want to apply / application for a scheme" still goes to eligibility.
+# Plain "status" / "स्थिति" / "நிலை" without one of these words stays with the pension flow.
+COMPLAINT_EXACT = set(_norm_all("""
+शिकायत शिकायतों शिकायतें टिकट
+complaint complaints complain grievance grievances ticket reference ref shikayat shikaayat pugar pugaar pukar
+""".split()))
+# Prefixes also catch suffixed forms ("कंप्लेंट्स", "கம்ப்ளைண்ட்டை"). Includes how Chrome's hi-IN / ta-IN
+# recognisers spell the English words "complaint" and "reference" in Devanagari / Tamil script.
+COMPLAINT_PREFIX = _norm_all("""
+कंप्लेंट कम्प्लेंट कम्प्लेन्ट कंप्लेन्ट कंप्लेन कम्प्लेन रेफरेंस रेफ्रेंस रेफरेन्स
+புகார் புகா குறைதீர் கம்ப்ளைண்ட் கம்ப்ளெய்ண்ட் கம்ப்ளெயின்ட் கம்ப்ளெயிண்ட் கம்ப்ளைன்ட் ரெஃபரன்ஸ் ரெபரன்ஸ் டிக்கெட்
+""".split())
+APPLICATION_EXACT = set(_norm_all("आवेदन अर्ज़ी अर्जी application applications avedan aavedan arzi arji vinnappam".split()))
+APPLICATION_PREFIX = _norm_all("விண்ணப்ப மனு".split())
+TRACK_EXACT = set(_norm_all("""
+स्थिति स्टेटस स्टेट्स ट्रैक ट्रेक चेक अपडेट कहां
+status track tracking check happened update progress where sthiti stithi nilai
+""".split()))
+TRACK_PREFIX = _norm_all("நிலை ஸ்டேட்டஸ் ஸ்டேடஸ் ட்ராக் டிராக் செக் அப்டேட் எங்க என்னாச்சு".split())
+TRACK_PHRASES = _norm_all([" क्या हुआ", " kya hua", " என்ன ஆச்சு", " என்ன ஆனது", " enna aachu",
+                           " what happened", " any news"])
+
+
+# Only someone who already filed has a reference / ticket / complaint number, so these mean "track".
+REF_EXACT = set(_norm_all("टिकट नंबर नम्बर ticket reference ref number".split()))
+REF_PREFIX = _norm_all("रेफरेंस रेफ्रेंस रेफरेन्स ரெஃபரன்ஸ் ரெபரன்ஸ் டிக்கெட் நம்பர் எண்".split())
+# Filing a new complaint ("complain" the verb, "शिकायत करनी है", "புகார் கொடுக்கணும்").
+FILE_EXACT = set(_norm_all("""
+दर्ज रजिस्टर फाइल नई नया नयी करनी करना करवानी करवाना लिखवानी लिखवाना
+file lodge raise new register make complain darj naya nayi karna karni karwani pudhiya
+""".split()))
+FILE_PREFIX = _norm_all("regist दर्ज பதிவு புதிய ரெஜிஸ்டர் பைல் ஃபைல் கொடு கொடுக்க".split())
+FILE_PHRASES = _norm_all([" புகார் செய்", " புகார் பண்ண", " கம்ப்ளைண்ட் பண்ண", " கம்ப்ளைண்ட் செய்"])
+
+
+def _track_signal(toks: list[str]) -> bool:
+    return bool(_hit(toks, exact=TRACK_EXACT | REF_EXACT, prefix=TRACK_PREFIX + REF_PREFIX,
+                     phrases=TRACK_PHRASES) or any(len(d) >= 4 for d in re.findall(r"\d+", " ".join(toks))))
+
+
+def _file_signal(toks: list[str]) -> bool:
+    return bool(_hit(toks, exact=FILE_EXACT, prefix=FILE_PREFIX, phrases=FILE_PHRASES))
+
+
+def complaint_intent(text: str) -> str | None:
+    """'file_complaint' | 'track_status' | 'complaint' (complaint word, unclear which) | None.
+
+    A track word (status/check/track, a reference/number word, or digits) beats a file word, so
+    "status of the complaint I registered" is tracking. Plain "status" with no complaint word is
+    left to the pension flow."""
+    toks = tokens(text)
+    complaint = _hit(toks, exact=COMPLAINT_EXACT, prefix=COMPLAINT_PREFIX)
+    application = _hit(toks, exact=APPLICATION_EXACT, prefix=APPLICATION_PREFIX)
+    track = _track_signal(toks)
+    if complaint:
+        if track:
+            return "track_status"
+        return "file_complaint" if _file_signal(toks) else "complaint"
+    if application and _hit(toks, exact=TRACK_EXACT, prefix=TRACK_PREFIX, phrases=TRACK_PHRASES):
+        return "track_status"
+    return None
+
+
+def complaint_choice(text: str) -> str | None:
+    """Answer to 'file a new complaint, or check an existing one?'."""
+    toks = tokens(text)
+    if _track_signal(toks) or _hit(toks, exact=set(_norm_all("old existing पुरानी पुराना पहले".split())),
+                                   prefix=_norm_all("பழைய முன்பு ஏற்கனவே".split())):
+        return "track_status"
+    if _file_signal(toks):
+        return "file_complaint"
+    return None
+
+
+def is_track_status(text: str) -> bool:
+    return complaint_intent(text) == "track_status"
+
+
 def classify_intent(text: str) -> str | None:
     toks = tokens(text)
     if not toks:
         return None
+    complaint = complaint_intent(text)  # before pension: "status of my pension complaint" is a complaint
+    if complaint:
+        return complaint
     pension = _hit(toks, exact=PENSION_EXACT, prefix=PENSION_PREFIX)
     status = _hit(toks, phrases=STATUS_PHRASES)
     elig = _hit(toks, exact=ELIG_EXACT, prefix=ELIG_PREFIX, phrases=ELIG_PHRASES)
@@ -246,6 +328,13 @@ def digit_string(text: str) -> str:
         elif t in DIGIT_WORD:
             out.append(DIGIT_WORD[t])
     return "".join(out)
+
+
+def ref_digits(text: str) -> str:
+    """Numerals said inside a sentence ('check complaint 452 189' -> '452189'); '' if fewer than 4.
+    Only numerals, not number words, so 'file one complaint' / 'एक शिकायत' don't count."""
+    d = "".join(re.findall(r"\d+", normalize(text)))
+    return d if len(d) >= 4 else ""
 
 
 def _tamil_number(tok: str) -> int | None:
@@ -360,7 +449,9 @@ def llm_intent(text: str) -> str | None:
     prompt = (
         "A user of an Indian welfare helpline said (Tamil or Hindi, maybe noisy transcript):\n"
         f"{text}\n\nReply with exactly one word: pension (asking about their own pension "
-        "status/payment), eligibility (asking what schemes/help they can get), or unknown."
+        "status/payment), eligibility (asking what schemes/help they can get), file_complaint "
+        "(wants to register a new complaint), track_status (checking a complaint or application "
+        "they already filed), or unknown."
     )
     try:
         if provider == "openai":
@@ -394,4 +485,4 @@ def llm_intent(text: str) -> str | None:
     except Exception:
         return None
     answer = answer.strip().lower()
-    return answer if answer in ("pension", "eligibility") else None
+    return answer if answer in ("pension", "eligibility", "file_complaint", "track_status") else None

@@ -1,6 +1,7 @@
 /* KuralVaani front end.
  * Screen 1: pick a language (tap a card, or tap the mic and say "Hindi" / "Tamil" / "English").
- * Screen 2: speak → listen → send → repeat, locked to that one language.
+ * Screen 2: home hub. Speak, or tap a card to open that feature directly.
+ * Screen 3: speak → listen → send → repeat, locked to that one language.
  * The browser holds the conversation state; the server is stateless.
  * All speech (recognition + synthesis) happens here via the Web Speech API. */
 (() => {
@@ -22,6 +23,8 @@
       micBlocked: "माइक की अनुमति दीजिए", network: "इंटरनेट से जुड़िए, फिर बटन दबाइए",
       noVoice: "इस डिवाइस में हिंदी आवाज़ नहीं मिली — कृपया लिखा हुआ पढ़िए",
       report: "रिपोर्ट डाउनलोड करें",
+      home: "होम", restart: "फिर से शुरू करें",
+      cards: { pension: "पेंशन की स्थिति", eligibility: "मुझे क्या मदद मिलेगी", file_complaint: "शिकायत दर्ज करें", track_status: "शिकायत की स्थिति" },
       typePh: "यहाँ लिखिए…", server: "सर्वर से जुड़ नहीं पाए — फिर से बटन दबाइए",
     },
     ta: {
@@ -32,6 +35,8 @@
       micBlocked: "மைக் அனுமதி கொடுங்கள்", network: "இணையத்துடன் இணைத்து, பொத்தானை அழுத்துங்கள்",
       noVoice: "இந்தச் சாதனத்தில் தமிழ் குரல் இல்லை — தயவுசெய்து எழுத்தைப் படியுங்கள்",
       report: "அறிக்கையைப் பதிவிறக்குங்கள்",
+      home: "முகப்பு", restart: "மீண்டும் தொடங்கு",
+      cards: { pension: "ஓய்வூதிய நிலை", eligibility: "எனக்கு என்ன உதவி கிடைக்கும்", file_complaint: "புகார் பதிவு செய்ய", track_status: "புகார் நிலை" },
       typePh: "இங்கே எழுதுங்கள்…", server: "சர்வருடன் இணைக்க முடியவில்லை — மீண்டும் அழுத்துங்கள்",
     },
     en: {
@@ -42,6 +47,8 @@
       micBlocked: "Please allow the microphone", network: "Please connect to the internet, then press the button",
       noVoice: "No English voice on this device — please read the text",
       report: "Download report",
+      home: "Home", restart: "Start again",
+      cards: { pension: "Pension status", eligibility: "What help can I get", file_complaint: "File a complaint", track_status: "Check a complaint" },
       typePh: "Type here…", server: "Could not reach the server — press the button again",
     },
   };
@@ -55,12 +62,16 @@
     micBlocked: "माइक की अनुमति दीजिए · மைக் அனுமதி கொடுங்கள் · Please allow the microphone",
     network: "इंटरनेट से जुड़िए · இணையத்துடன் இணையுங்கள் · Please connect to the internet",
   };
-  // Spoken language names, matched case-insensitively on an en-IN transcript.
+  // Spoken language names, matched loosely (substring, any case) in every script: which spelling
+  // arrives depends on the recogniser, e.g. "English" is इंग्लिश in hi-IN and இங்கிலீஷ் in ta-IN.
   const LANG_NAMES = {
-    hi: /\b(hindi|hindee|hindustani)\b|हिंदी|हिन्दी|இந்தி|ஹிந்தி/i,
-    ta: /\b(tamil|tamizh|thamizh|tamizh|thamil|tamal)\b|தமிழ்|तमिल/i,
-    en: /\b(english|inglish|angrezi|angreji)\b|अंग्रेज़ी|अंग्रेजी|ஆங்கிலம்/i,
+    hi: /hindi|hindee|hindustani|हिंदी|हिन्दी|இந்தி(?!ய)|ஹிந்தி/i,
+    ta: /tamil|tami[zl]h|thami[zl]|tamal|தமிழ்|தமிழ|तमिल|तमिळ|तामिल/i,
+    en: /english|inglish|angre[zj]i|aangilam|इंग्लिश|इंग्लीश|अंग्रेज|ஆங்கில|இங்கிலீஷ்|இங்கிலிஷ்/i,
   };
+  // No language is chosen yet, so nothing is locked: en-IN first, then the others after a miss.
+  const PICK_RECOGNISERS = ["en-IN", "hi-IN", "ta-IN"];
+  const PICK_REPROMPT = "Please say Hindi, Tamil, or English.";
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -72,9 +83,13 @@
     changeLang: $("changeLang"), langLabel: $("langLabel"), whoLabel: $("whoLabel"), brand: $("brandName"),
     ticket: $("ticket"), ticketLabel: $("ticketLabel"), ticketRef: $("ticketRef"),
     ticketTitle: $("ticketTitle"), notice: $("notice"), llm: $("llmBadge"),
-    typeForm: $("typeForm"), typeInput: $("typeInput"),
+    typeForms: [$("typeForm"), $("hubTypeForm")], typeInput: $("typeInput"),
     reportBtn: $("reportBtn"), reportLabel: $("reportLabel"), printReport: $("printReport"),
     splash: $("splash"), splashBtn: $("splashBtn"),
+    homeBtn: $("homeBtn"), homeLabel: $("homeLabel"),
+    hub: $("hub"), hubTitle: $("hubTitle"), hubMic: $("hubMic"), hubStatus: $("hubStatus"),
+    hubPrompt: $("hubPrompt"), hubHeard: $("hubHeard"),
+    hubCards: Array.from(document.querySelectorAll(".hub-card")),
     intro: $("intro"), introSr: $("introSr"), introHead: $("introHead"), introLead: $("introLead"),
     introList: $("introList"), introSkip: $("introSkip"), introSkipLabel: $("introSkipLabel"),
     introStart: $("introStart"), introStartLabel: $("introStartLabel"),
@@ -135,7 +150,10 @@
     speakToken: 0,
     rec: null,
     recToken: 0,
+    heard: false,           // has the current recogniser picked up any speech yet?
     busy: false,
+    reqToken: 0,            // bumped to drop the reply of a request the user has navigated away from
+    retry: null,            // navigation request that failed; the next mic press sends it again
   };
 
   const t = (key) => UI[S.lang || "en"][key];
@@ -143,14 +161,15 @@
   // ======================================================================
   // Screens
   // ======================================================================
-  // Screens: splash → picker → intro → main, with a short fade/slide between them.
+  // Screens: splash → picker → intro → hub ⇄ main, with a short fade/slide between them.
   let screenToken = 0;
   function showScreen(name) {
-    const screens = { splash: el.splash, picker: el.picker, intro: el.intro, main: el.assistant };
+    const screens = { splash: el.splash, picker: el.picker, intro: el.intro, hub: el.hub, main: el.assistant };
     const next = screens[name];
     const token = ++screenToken;
     el.body.dataset.screen = name;
-    el.changeLang.hidden = name !== "main";
+    el.changeLang.hidden = name !== "main" && name !== "hub";
+    el.homeBtn.hidden = name !== "main";
     const leaving = Object.values(screens).filter((s) => s !== next && !s.hidden);
     const reveal = () => {
       if (token !== screenToken) return;
@@ -175,10 +194,18 @@
       el.brand.textContent = UI[l].name;
       el.langLabel.textContent = `${UI[l].lang} · ${UI[l].change}`;
       el.changeLang.setAttribute("aria-label", UI[l].change);
-      el.againLabel.textContent = t("again");
+      el.againLabel.textContent = t(ended() ? "restart" : "again");
+      el.homeLabel.textContent = t("home");
+      el.homeBtn.setAttribute("aria-label", t("home"));
+      el.hub.lang = l;
+      el.hubTitle.textContent = UI[l].name;
+      el.hubCards.forEach((c) => {
+        c.querySelector(".hc-name").textContent = t("cards")[c.dataset.intent];
+        c.querySelector(".hc-sub").hidden = l === "en";   // would just repeat the label
+      });
       el.reportLabel.textContent = t("report");
-      el.typeInput.placeholder = t("typePh");
-      el.mic.setAttribute("aria-label", t("micAria"));
+      el.typeForms.forEach((f) => { f.elements[0].placeholder = t("typePh"); });
+      [el.mic, el.hubMic].forEach((m) => m.setAttribute("aria-label", t("micAria")));
     } else {
       el.brand.textContent = "KuralVaani";
     }
@@ -194,15 +221,23 @@
       return;
     }
     const key = state === "idle" ? (S.needsTap ? "tap" : "idle") : state;
-    el.status.textContent = t(key);
+    el.status.textContent = el.hubStatus.textContent = t(key);
     el.whoLabel.textContent = state === "listening" ? t("you") : t("name");
-    el.mic.setAttribute("aria-pressed", state === "listening" ? "true" : "false");
+    [el.mic, el.hubMic].forEach((m) => m.setAttribute("aria-pressed", state === "listening" ? "true" : "false"));
   }
 
   function notice(key) {
     if (!key) { el.notice.hidden = true; return; }
     el.notice.textContent = t(key);
     el.notice.hidden = false;
+  }
+
+  /** Something stopped the mic or the request. On the hub also say so right under the button:
+   *  the footer notice alone is easy to miss, and the press then looks like it did nothing. */
+  function problem(key) {
+    notice(key);
+    setUI("idle");
+    if (onHub()) el.hubPrompt.textContent = t(key);
   }
 
   // ======================================================================
@@ -336,6 +371,7 @@
   window.addEventListener("resize", updateFade);
 
   function renderCaptions(segments) {
+    if (onHub()) el.hubPrompt.textContent = segments.map((seg) => seg.text).join(" ");
     el.captions.innerHTML = "";
     segments.forEach((seg, i) => {
       const p = document.createElement("p");
@@ -360,12 +396,14 @@
     el.captions.querySelectorAll(".cap").forEach((p) => p.classList.add("done-all"));
   }
   function showHeard(text) {
-    if (!text) { el.heard.hidden = true; return; }
-    el.heard.innerHTML = "";
-    const b = document.createElement("b");
-    b.textContent = t("heard");
-    el.heard.append(b, document.createTextNode(text));
-    el.heard.hidden = false;
+    for (const box of [el.heard, el.hubHeard]) {
+      box.hidden = !text;
+      if (!text) continue;
+      box.innerHTML = "";
+      const b = document.createElement("b");
+      b.textContent = t("heard");
+      box.append(b, document.createTextNode(text));
+    }
   }
   function showTicket(ticket) {
     if (!ticket) return;
@@ -466,7 +504,8 @@
   // Language picker
   // ======================================================================
   function matchLanguage(transcripts) {
-    for (const text of transcripts) {
+    for (const raw of transcripts) {
+      const text = raw.normalize("NFC").replace(/\u093C/g, "");   // ज़ / ज spelling variants
       const found = Object.keys(LANG_NAMES).filter((l) => LANG_NAMES[l].test(text));
       if (found.length === 1) return found[0];
     }
@@ -480,19 +519,38 @@
     el.pickHeard.hidden = !text;
   }
 
-  function listenForLanguage() {
+  function onPickMic() {
+    console.log("[TEMP] picker mic clicked, state:", S.ui);
+    // Same rule as the hub mic: a press means "I want to talk". It only ends the turn once something was said.
+    if (S.ui === "listening" && S.heard) return stopListening(false);
+    listenForLanguage();
+  }
+
+  /** Nothing matched: say the three names, then listen again with the next recogniser. */
+  async function repromptLanguage(attempt) {
+    pickStatus(PICK.retry);
+    const token = ++S.speakToken;
+    setUI("speaking");
+    await voicesReady();
+    await sayLine(PICK_REPROMPT, "en", pickVoice("en").voice, token);
+    if (token !== S.speakToken || el.body.dataset.screen !== "picker") return;  // a card or the mic was pressed
+    listenForLanguage(attempt);
+  }
+
+  function listenForLanguage(attempt = 0) {
     if (!SR) return pickStatus(PICK.noSR);
-    if (S.ui === "listening") { stopListening(false); return; }
+    stopSpeaking();
     stopListening(true);
     const token = ++S.recToken;
     const rec = new SR();
     S.rec = rec;
-    rec.lang = "en-IN";                 // no language chosen yet
+    rec.lang = PICK_RECOGNISERS[attempt];
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     rec.continuous = false;
 
-    let heard = false, sent = false, last = "";
+    S.heard = false;
+    let sent = false, last = "", silence = null;
     const finish = (lang, msg) => {
       if (sent || token !== S.recToken) return;
       sent = true;
@@ -501,13 +559,18 @@
       S.rec = null;
       setUI("idle");
       if (lang) return chooseLanguage(lang);
+      if (msg === PICK.retry && attempt + 1 < PICK_RECOGNISERS.length) return repromptLanguage(attempt + 1);
       pickStatus(msg);
     };
-    const silence = setTimeout(() => { if (!heard) finish(null, PICK.silent); }, NO_SPEECH_MS + 500);
+    // Count silence only once the mic is really open: Chrome may still be asking for permission.
+    rec.onaudiostart = () => {
+      silence = setTimeout(() => { if (!S.heard) finish(null, PICK.silent); }, NO_SPEECH_MS + 500);
+    };
 
-    rec.onspeechstart = () => { heard = true; };
+    rec.onspeechstart = () => { if (token === S.recToken) S.heard = true; };
     rec.onresult = (e) => {
-      heard = true;
+      if (token !== S.recToken) return;
+      S.heard = true;
       const all = [];
       for (let i = e.resultIndex; i < e.results.length; i++) {
         for (const alt of Array.from(e.results[i])) all.push(alt.transcript.trim());
@@ -515,6 +578,7 @@
       last = all[0] || last;
       pickHeard(last);
       const lang = matchLanguage(all);
+      console.log("[TEMP] picker speech result:", rec.lang, all, "->", lang);
       if (lang) finish(lang);           // match early, even on an interim result
     };
     rec.onerror = (e) => {
@@ -528,7 +592,7 @@
     try {
       rec.start();
       pickHeard("");
-      pickStatus(PICK.listening);
+      pickStatus(attempt ? PICK.retry : PICK.listening);   // keep the hint up while retrying
       setUI("listening");
     } catch (_) {
       finish(null, PICK.retry);
@@ -550,7 +614,7 @@
     // brief pause so the chosen card visibly lights up
     setTimeout(() => {
       if (S.lang !== lang) return;
-      if (skipIntro) enterMain(lang);
+      if (skipIntro) goHub();
       else showIntro(lang);
     }, 280);
   }
@@ -647,24 +711,40 @@
     introToken++;                     // stops any typing in progress
     stopSpeaking();                   // …and the intro voice
     el.intro.classList.remove("talking");
-    enterMain(S.lang);
+    goHub();
   }
 
-  function enterMain(lang) {
-    if (S.lang !== lang) return;
-    el.captions.innerHTML = "";
+  // ======================================================================
+  // Home hub
+  // ======================================================================
+  const onHub = () => el.body.dataset.screen === "hub";
+  const ended = () => !!S.convo && S.convo.step === "end";
+
+  /** Leave whatever is happening (speech, mic, a pending reply) and open a screen with a fresh task.
+   *  The server keeps the person's profile, session and transcript for the report. */
+  function navigate(screen, payload) {
+    cancelRequest();
+    stopListening(true);
+    stopSpeaking();
+    S.needsTap = false;
+    S.last = null;
     showHeard("");
     el.ticket.hidden = true;
     el.again.disabled = true;
     notice(null);
-    showScreen("main");
+    showScreen(screen);
+    renderCaptions([]);
     refreshChrome();
-    send({ event: "start", lang });
+    send({ ...payload, lang: S.lang });
   }
+  const goHub = () => navigate("hub", { event: "hub" });
+  // A card opens its feature directly: the server is told the intent, nothing is classified.
+  const openFeature = (intent) => navigate("main", { event: "start_intent", intent });
 
   function backToPicker(initial) {
     introToken++;
     clearTimeout(splashTimer);
+    cancelRequest();
     stopListening(true);
     stopSpeaking();
     S.lang = null;
@@ -686,7 +766,7 @@
   // ======================================================================
   function startListening() {
     stopSpeaking();
-    if (!SR) { setUI("idle"); el.typeInput.focus(); return; }
+    if (!SR) { setUI("idle"); if (!onHub()) el.typeInput.focus(); return; }
     stopListening(true);
     const token = ++S.recToken;
     const rec = new SR();
@@ -696,7 +776,7 @@
     rec.maxAlternatives = 3;
     rec.continuous = false;
 
-    let heardSomething = false;
+    S.heard = false;
     let finalAlts = null;
     let interim = "";
     let sent = false;
@@ -708,17 +788,20 @@
       clearTimeout(maxTimer);
       try { rec.abort(); } catch (_) {}
       S.rec = null;
+      // Silence on the hub just means they are looking at the cards: rest, don't apologise.
+      if (payload && payload.event === "noinput" && onHub()) return setUI("idle");
       if (payload) send(payload);
     };
 
     const silenceTimer = setTimeout(() => {
-      if (!heardSomething) finish({ event: "noinput" });
+      if (!S.heard) finish({ event: "noinput" });
     }, NO_SPEECH_MS);
     const maxTimer = setTimeout(() => { try { rec.stop(); } catch (_) {} }, MAX_LISTEN_MS);
 
-    rec.onspeechstart = () => { heardSomething = true; };
+    rec.onspeechstart = () => { if (token === S.recToken) S.heard = true; };
     rec.onresult = (e) => {
-      heardSomething = true;
+      if (token !== S.recToken) return;
+      S.heard = true;
       interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
@@ -728,15 +811,16 @@
           interim += r[0].transcript;
         }
       }
+      console.log("[TEMP] speech result:", el.body.dataset.screen, finalAlts ? "final" : "interim", finalAlts ? finalAlts[0].text : interim);
       showHeard(finalAlts ? finalAlts[0].text : interim.trim());
     };
     rec.onerror = (e) => {
       if (token !== S.recToken) return;
       if (e.error === "no-speech") return finish({ event: "noinput" });
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        notice("micBlocked"); finish(null); return setUI("idle");
+        finish(null); return problem("micBlocked");
       }
-      if (e.error === "network") { notice("network"); finish(null); return setUI("idle"); }
+      if (e.error === "network") { finish(null); return problem("network"); }
       if (e.error === "aborted") return;
       finish({ event: "noinput" });
     };
@@ -758,6 +842,7 @@
 
     try {
       rec.start();
+      notice(null);
       showHeard("");
       setUI("listening");
     } catch (_) {
@@ -774,9 +859,17 @@
   }
 
   // ---------- server round trip ----------
+  function cancelRequest() {
+    S.reqToken++;
+    S.busy = false;
+    S.retry = null;
+  }
+
   async function send(payload) {
     if (S.busy) return;
+    const token = ++S.reqToken;
     S.busy = true;
+    S.retry = null;
     setUI("thinking");
     let resp;
     try {
@@ -788,19 +881,21 @@
       if (!r.ok) throw new Error(r.status);
       resp = await r.json();
     } catch (_) {
+      if (token !== S.reqToken) return;
       S.busy = false;
-      notice("server");
-      setUI("idle");
+      if (payload.event === "hub" || payload.event === "start_intent") S.retry = payload;
+      problem("server");
       return;
     }
+    if (token !== S.reqToken) return;   // user went somewhere else meanwhile
     S.busy = false;
-    if (!S.lang) return;            // user went back to the picker meanwhile
     await handle(resp);
   }
 
   async function handle(resp) {
     S.convo = resp.state;
     S.last = resp;
+    if (onHub() && resp.state.step !== "ask_intent") showScreen("main");   // a feature was recognised
     refreshChrome();
     renderCaptions(resp.segments);
     el.again.disabled = false;
@@ -827,20 +922,24 @@
 
   // ---------- user actions ----------
   function onMic() {
+    if (S.retry) { notice(null); return send(S.retry); }
     if (S.needsTap) {               // audio was blocked: this tap unlocks it
       S.needsTap = false;
       if (S.last) return speakThenListen(S.last);
     }
+    // The hub starts listening by itself after its prompt, so a press there usually means "I want to
+    // talk", not "stop": keep listening (with a fresh time window) until something has been said.
+    if (S.ui === "listening" && onHub() && !S.heard) return startListening();
     if (S.ui === "listening") return stopListening(false);   // finish now, send what we have
     if (S.ui === "thinking") return;
     if (S.ui === "speaking") { stopSpeaking(); allCaptionsOn(); return startListening(); }
-    if (S.convo && S.convo.step === "end") return send({ event: "restart" });
-    if (!S.convo) return send({ event: "start", lang: S.lang });
+    if (ended() || !S.convo) return goHub();
     startListening();
   }
 
   function onAgain() {
     if (!S.last) return;
+    if (ended()) return goHub();    // after goodbye this button is "Start again"
     S.needsTap = false;
     stopListening(true);
     renderCaptions(S.last.segments);
@@ -848,8 +947,14 @@
   }
 
   el.cards.forEach((c) => c.addEventListener("click", () => chooseLanguage(c.dataset.lang)));
-  el.pickMic.addEventListener("click", listenForLanguage);
+  el.pickMic.addEventListener("click", onPickMic);
   el.mic.addEventListener("click", onMic);
+  el.hubMic.addEventListener("click", () => {
+    console.log("[TEMP] hub mic clicked, state:", S.ui);
+    onMic();
+  });
+  el.hubCards.forEach((c) => c.addEventListener("click", () => openFeature(c.dataset.intent)));
+  el.homeBtn.addEventListener("click", goHub);
   el.again.addEventListener("click", onAgain);
   el.reportBtn.addEventListener("click", onReport);
   el.splashBtn.addEventListener("click", leaveSplash);
@@ -859,30 +964,31 @@
 
   // Keyboard: buttons work with Tab + Enter/Space. Space elsewhere = mic, R = say again.
   document.addEventListener("keydown", (e) => {
-    if (e.target === el.typeInput || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey) return;
     const screen = el.body.dataset.screen;
     if (screen === "intro" && e.key === "Escape") { e.preventDefault(); return finishIntro(); }
     if (screen === "splash" && (e.key === "Enter" || e.code === "Space" || e.key === "Escape")) { e.preventDefault(); return leaveSplash(); }
     if (screen === "intro" || screen === "splash") return;
     if (e.target instanceof HTMLButtonElement) return;
     const onPicker = el.body.dataset.screen === "picker";
-    if (e.code === "Space") { e.preventDefault(); onPicker ? listenForLanguage() : onMic(); }
+    if (e.code === "Space") { e.preventDefault(); onPicker ? onPickMic() : onMic(); }
     else if (!onPicker && (e.key === "r" || e.key === "R")) { e.preventDefault(); onAgain(); }
   });
 
   // Typed fallback: for browsers without SpeechRecognition, or ?type=1 for testing.
-  if (!SR || params.has("type")) el.typeForm.hidden = false;
-  el.typeForm.addEventListener("submit", (e) => {
+  if (!SR || params.has("type")) el.typeForms.forEach((f) => { f.hidden = false; });
+  el.typeForms.forEach((form) => form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const text = el.typeInput.value.trim();
+    const input = form.elements[0];
+    const text = input.value.trim();
     if (!text || !S.convo) return;
-    el.typeInput.value = "";
+    input.value = "";
     stopListening(true);
     stopSpeaking();
     S.needsTap = false;
     showHeard(text);
     send({ event: "utterance", text, confidence: 1 });
-  });
+  }));
 
   // LLM seam status (never required)
   fetch("/api/config").then((r) => r.json()).then((c) => {

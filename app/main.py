@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -18,19 +19,22 @@ app = FastAPI(title="KuralVaani", version="1.0.0")
 
 
 class ConverseIn(BaseModel):
-    event: str = "utterance"           # start | restart | utterance | noinput | set_lang
+    # start | restart | hub | start_intent | utterance | noinput | set_lang | report
+    event: str = "utterance"
     state: dict | None = None          # the client-held conversation state
     text: str | None = None            # best transcript
     alternatives: list[str] = Field(default_factory=list)
     confidence: float | None = None
-    lang: str | None = None            # for set_lang
+    lang: str | None = None            # for start, hub, start_intent, set_lang, report
+    # for start_intent: open this feature directly, no voice classification
+    intent: Literal["pension", "eligibility", "file_complaint", "track_status"] | None = None
     prefer: str | None = None          # browser language hint for the first listen
 
 
 @app.post("/api/converse")
 def api_converse(body: ConverseIn):
     return converse(body.event, body.state, body.text, body.alternatives[:5],
-                    body.confidence, body.lang, body.prefer)
+                    body.confidence, body.lang, body.prefer, body.intent)
 
 
 @app.get("/api/config")

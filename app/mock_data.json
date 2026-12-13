@@ -366,5 +366,91 @@
         "en": "4 pm"
       }
     }
-  ]
+  ],
+  "sample_complaints": [
+    {
+      "ref": "452189",
+      "kind": "life_certificate_renewal",
+      "title": {
+        "hi": "जीवन प्रमाण पत्र नवीनीकरण की अर्ज़ी",
+        "ta": "வாழ்நாள் சான்றிதழ் புதுப்பித்தல் விண்ணப்பம்",
+        "en": "life certificate renewal request"
+      },
+      "status": {
+        "stage": "received",
+        "status_text": {
+          "hi": "आपकी अर्ज़ी मिल गई है और एक अधिकारी को सौंप दी गई है। अभी आपको कहीं जाने की ज़रूरत नहीं है।",
+          "ta": "உங்கள் விண்ணப்பம் பெறப்பட்டு ஒரு அலுவலரிடம் ஒப்படைக்கப்பட்டுள்ளது. இப்போது நீங்கள் எங்கும் செல்ல வேண்டியதில்லை.",
+          "en": "Your request has been received and an officer has been assigned. You do not need to visit any office yet."
+        },
+        "next_step": {
+          "hi": "अगर कुछ और चाहिए होगा तो अधिकारी 3 दिन के अंदर आपको फ़ोन करेंगे। अपना फ़ोन चालू रखिए।",
+          "ta": "மேலும் ஏதாவது தேவைப்பட்டால், அலுவலர் 3 நாட்களுக்குள் உங்களை அழைப்பார். உங்கள் தொலைபேசியை இயக்கத்தில் வைத்திருங்கள்.",
+          "en": "If anything more is needed, the officer will call you within 3 days. Please keep your phone switched on."
+        }
+      }
+    },
+    {
+      "ref": "100200",
+      "kind": "scheme_application",
+      "title": {
+        "hi": "वृद्धावस्था पेंशन का आवेदन",
+        "ta": "முதியோர் ஓய்வூதிய விண்ணப்பம்",
+        "en": "old-age pension application"
+      },
+      "status": {
+        "stage": "under_review",
+        "status_text": {
+          "hi": "आपके आवेदन की जाँच चल रही है। आपके कागज़ों का सत्यापन हो रहा है।",
+          "ta": "உங்கள் விண்ணப்பம் பரிசீலனையில் உள்ளது. உங்கள் ஆவணங்கள் சரிபார்க்கப்படுகின்றன.",
+          "en": "Your application is under review. Your documents are being verified."
+        },
+        "next_step": {
+          "hi": "आधार कार्ड और बैंक पासबुक तैयार रखिए, अधिकारी उन्हें देखने के लिए कह सकते हैं। इसमें आम तौर पर दस दिन लगते हैं।",
+          "ta": "ஆதார் அட்டை, வங்கிப் புத்தகத்தைத் தயாராக வைத்திருங்கள், அலுவலர் அவற்றைப் பார்க்கக் கேட்கலாம். இதற்கு பொதுவாகப் பத்து நாட்கள் ஆகும்.",
+          "en": "Keep your Aadhaar card and bank passbook ready in case the officer asks to see them. This usually takes about ten days."
+        }
+      }
+    },
+    {
+      "ref": "778899",
+      "kind": "pension_arrears",
+      "title": {
+        "hi": "रुकी हुई पेंशन राशि की शिकायत",
+        "ta": "நிலுவை ஓய்வூதியத் தொகை புகார்",
+        "en": "complaint about pending pension money"
+      },
+      "status": {
+        "stage": "approved",
+        "status_text": {
+          "hi": "अच्छी ख़बर, आपकी शिकायत मंज़ूर हो गई है।",
+          "ta": "நல்ல செய்தி, உங்கள் புகார் ஏற்றுக்கொள்ளப்பட்டது.",
+          "en": "Good news, your complaint has been approved."
+        },
+        "next_step": {
+          "hi": "पैसा 7 दिन के अंदर आपके बैंक खाते में आ जाएगा। पैसा आने पर आपको एसएमएस मिलेगा।",
+          "ta": "பணம் 7 நாட்களுக்குள் உங்கள் வங்கிக் கணக்கில் வரும். பணம் வந்ததும் உங்களுக்கு எஸ்எம்எஸ் வரும்.",
+          "en": "The payment will reach your bank account within 7 days. You will get an SMS when it is credited."
+        }
+      }
+    }
+  ],
+  "filed_complaint_status": {
+    "stage": "received",
+    "status_text": {
+      "hi": "आपकी शिकायत दर्ज हो गई है, लेकिन अभी संबंधित सरकारी कार्यालय तक नहीं पहुँची है।",
+      "ta": "உங்கள் புகார் பதிவு செய்யப்பட்டது, ஆனால் இன்னும் தொடர்புடைய அரசு அலுவலகத்தை அடையவில்லை.",
+      "en": "Your complaint is registered but has not yet reached the concerned government office."
+    },
+    "next_step": {
+      "hi": "कुछ दिनों में एक अधिकारी इसे देखेगा। आप इस नंबर से कभी भी स्थिति पूछ सकते हैं।",
+      "ta": "சில நாட்களில் ஒரு அதிகாரி இதைப் பார்ப்பார். இந்த எண்ணைக் கொண்டு எப்போது வேண்டுமானாலும் நிலையைக் கேட்கலாம்.",
+      "en": "An officer will review it in a few days. You can check this number anytime for an update."
+    }
+  },
+  "filed_complaint_title": {
+    "hi": "आपकी शिकायत",
+    "ta": "உங்கள் புகார்",
+    "en": "your complaint"
+  }
 }

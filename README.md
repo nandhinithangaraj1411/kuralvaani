@@ -15,6 +15,9 @@ The app opens on a language picker: **हिंदी · தமிழ் · Engl
 "Hindi", "Tamil" or "English". That tap is also the gesture Chrome requires before a page can use audio.
 The app then stays in that language for the whole session.
 
+After a short intro comes the **home hub**: say what you need, or tap one of four cards (pension status, what help
+can I get, file a complaint, check a complaint). The house button at the top left of every feature returns here.
+
 ### Without Docker
 
 ```bash
@@ -37,7 +40,7 @@ Copy `.env.example` to `.env` to change any of these. The placeholder key in the
 1. Open http://localhost:8000, then press **F12 → Console**. KuralVaani logs every installed speech voice and
    which one it picked for `hi-IN`, `ta-IN` and `en-IN`, or `NO VOICE INSTALLED` for a language with none.
 2. **Pick a language.** Click a card, or tap the mic, allow microphone access, and say "Tamil" / "Hindi" / "English".
-   You hear a greeting in that language only, and the app starts listening.
+   After the intro (or **Skip**), the hub asks what you need in that language only, and the app starts listening.
 3. **Pension:** "my pension didn't come" / "मेरी पेंशन नहीं आई" / "என் பென்ஷன் வரல" → **9876** → yes →
    hear "stopped, life certificate pending" → yes → a confirmation number appears.
 4. **Eligibility:** "what can I claim" / "मुझे क्या मदद मिल सकती है" / "எனக்கு என்ன உதவி கிடைக்கும்" →
@@ -50,7 +53,7 @@ Copy `.env.example` to `.env` to change any of these. The placeholder key in the
 6. **Change language** (top-right button) returns to the picker and starts a fresh conversation.
 7. Check the filed requests at http://localhost:8000/api/grievances.
 
-Shortcuts: `/?lang=ta` skips the picker. `/?type=1` adds a text box, for testing without a microphone.
+Shortcuts: `/?lang=ta` skips the picker and intro and opens the hub. `/?type=1` adds a text box, for testing without a microphone.
 Keyboard: **Tab** to a language card + Enter; **Space** = mic; **R** = say again.
 
 ### Tamil voice
@@ -90,6 +93,9 @@ one must hold), e.g. `{"field": "age", "op": ">=", "value": 60}`. You can add sc
 - **Stateless backend.** `POST /api/converse` takes `{event, text, alternatives, confidence, state}` and returns
   `{state, segments:[{lang,text}], listen, listen_lang, ticket}`. The browser keeps `state` and sends it back each turn.
   The only server memory is the in-memory grievance list, which resets on restart.
+- **Home hub.** `{event:"hub", lang, state}` speaks the hub prompt; `{event:"start_intent", intent, lang, state}` opens a
+  feature directly without classification (`pension`, `eligibility`, `file_complaint`, `track_status`). Both start a
+  clean task but keep the person's details, session and transcript for the report.
 - **State machine** (`app/state_machine.py`): `ask_intent → pension_id → confirm_id → offer_fix → anything_else`,
   `ask_age → confirm_age → ask_widow → ask_land → offer_apply → anything_else`, plus `simple_*` yes/no fallbacks and `ask_lang`.
   A "no" always goes back a step. Critical numbers are always read back and confirmed.

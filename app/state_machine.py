@@ -26,9 +26,10 @@ LISTEN_LANG = {"hi": "hi-IN", "ta": "ta-IN", "en": "en-IN"}
 
 TEXT = {
     "hi": {
-        "greeting": "नमस्ते, मैं कुरलवाणी हूँ। आप अपनी पेंशन के बारे में पूछ सकते हैं, या जान सकते हैं कि आपको कौन सी सरकारी मदद मिल सकती है। बताइए, मैं क्या मदद करूँ?",
-        "ask_intent": "बताइए, मैं आपकी क्या मदद करूँ? पेंशन के बारे में, या आपको कौन सी योजना मिल सकती है?",
-        "unclear": "माफ़ कीजिए, मैं समझ नहीं पाई। आपको पेंशन की मदद चाहिए, या जानना है कि आपको क्या मिल सकता है? 'पेंशन' बोलिए, या 'योजना' बोलिए।",
+        "greeting": "नमस्ते, मैं कुरलवाणी हूँ। आप अपनी पेंशन के बारे में पूछ सकते हैं, जान सकते हैं कि आपको कौन सी सरकारी मदद मिल सकती है, या शिकायत दर्ज करके उसकी स्थिति जान सकते हैं। बताइए, मैं क्या मदद करूँ?",
+        "hub_prompt": "आपको क्या चाहिए? पेंशन, योजना या शिकायत बोलिए, या किसी डिब्बे को छूइए।",
+        "ask_intent": "बताइए, मैं आपकी क्या मदद करूँ? पेंशन के बारे में, आपको कौन सी योजना मिल सकती है, या कोई शिकायत?",
+        "unclear": "माफ़ कीजिए, मैं समझ नहीं पाई। आपको पेंशन की मदद चाहिए, जानना है कि आपको क्या मिल सकता है, या कोई शिकायत है? 'पेंशन', 'योजना' या 'शिकायत' बोलिए।",
         "simple_pension_q": "क्या आपका सवाल पेंशन के बारे में है? हाँ या ना बोलिए।",
         "simple_elig_q": "क्या आप जानना चाहते हैं कि आपको कौन सी सरकारी मदद मिल सकती है? हाँ या ना बोलिए।",
         "ask_id": "ठीक है। अपनी पेंशन आईडी या मोबाइल नंबर बोलिए।",
@@ -70,6 +71,16 @@ TEXT = {
         "ask_disability": "क्या आप दिव्यांग हैं, यानी आपको कोई विकलांगता है? हाँ या ना बोलिए।",
         "ask_pregnant": "क्या आप अभी गर्भवती हैं? हाँ या ना बोलिए।",
         "simple_female": "क्या आप महिला हैं? हाँ या ना बोलिए।",
+        "ask_ref": "ठीक है। अपनी शिकायत या आवेदन का नंबर बोलिए।",
+        "complaint_which": "क्या आप नई शिकायत दर्ज करना चाहते हैं, या पहले की शिकायत की स्थिति जानना चाहते हैं? 'नई' बोलिए, या 'चेक' बोलिए।",
+        "complaint_text": "आपकी शिकायत किस बारे में है? एक-दो वाक्यों में बताइए।",
+        "confirm_complaint": "मैंने सुना: {text}। क्या मैं इसे दर्ज कर दूँ? हाँ या ना बोलिए।",
+        "complaint_retry": "ठीक है, अपनी शिकायत फिर से बताइए।",
+        "complaint_filed": "हो गया। आपकी शिकायत दर्ज हो गई है। आपका शिकायत नंबर है: {ref}। इसे संभाल कर रखिए। स्थिति जानने के लिए कभी भी यह नंबर बोलिए।",
+        "ref_missing": "मुझे कोई नंबर सुनाई नहीं दिया। कृपया अपनी शिकायत या आवेदन का नंबर बोलिए।",
+        "track_found": "शिकायत नंबर {ref}, {title}। {status} {next}",
+        "ref_not_found": "{digits} नंबर की कोई शिकायत नहीं मिली। कृपया नंबर फिर से बोलिए।",
+        "ref_not_found_final": "{digits} नंबर अब भी नहीं मिला। कृपया अपनी रसीद या एसएमएस में नंबर देखिए, या नज़दीकी जन सेवा केंद्र पर पूछिए।",
         "schemes_intro": "अच्छी ख़बर। आप इन {n} योजनाओं के लिए आवेदन कर सकते हैं।",
         "schemes_intro_one": "अच्छी ख़बर। आप इस एक योजना के लिए आवेदन कर सकते हैं।",
         "scheme_line": "{i}. {name}। {how}",
@@ -86,9 +97,10 @@ TEXT = {
         "lang_locked": "ठीक है, हम हिंदी में बात करेंगे।",
     },
     "ta": {
-        "greeting": "வணக்கம், நான் குரல்வாணி. உங்கள் ஓய்வூதியம் பற்றி கேட்கலாம், அல்லது உங்களுக்கு என்ன அரசு உதவி கிடைக்கும் என்று தெரிந்துகொள்ளலாம். சொல்லுங்கள், நான் எப்படி உதவலாம்?",
-        "ask_intent": "சொல்லுங்கள், நான் எப்படி உதவலாம்? ஓய்வூதியம் பற்றியா, அல்லது உங்களுக்கு என்ன திட்டம் கிடைக்கும் என்றா?",
-        "unclear": "மன்னிக்கவும், எனக்குப் புரியவில்லை. ஓய்வூதிய உதவி வேண்டுமா, அல்லது உங்களுக்கு என்ன கிடைக்கும் என்று தெரிய வேண்டுமா? 'பென்ஷன்' என்று சொல்லுங்கள், அல்லது 'திட்டம்' என்று சொல்லுங்கள்.",
+        "greeting": "வணக்கம், நான் குரல்வாணி. உங்கள் ஓய்வூதியம் பற்றி கேட்கலாம், உங்களுக்கு என்ன அரசு உதவி கிடைக்கும் என்று தெரிந்துகொள்ளலாம், அல்லது புகார் பதிவு செய்து அதன் நிலையைப் பார்க்கலாம். சொல்லுங்கள், நான் எப்படி உதவலாம்?",
+        "hub_prompt": "உங்களுக்கு என்ன வேண்டும்? ஓய்வூதியம், திட்டம் அல்லது புகார் என்று சொல்லுங்கள், அல்லது ஒரு பெட்டியைத் தொடுங்கள்.",
+        "ask_intent": "சொல்லுங்கள், நான் எப்படி உதவலாம்? ஓய்வூதியம் பற்றியா, உங்களுக்கு என்ன திட்டம் கிடைக்கும் என்றா, அல்லது புகார் பற்றியா?",
+        "unclear": "மன்னிக்கவும், எனக்குப் புரியவில்லை. ஓய்வூதிய உதவி வேண்டுமா, உங்களுக்கு என்ன கிடைக்கும் என்று தெரிய வேண்டுமா, அல்லது புகார் இருக்கிறதா? 'பென்ஷன்', 'திட்டம்' அல்லது 'புகார்' என்று சொல்லுங்கள்.",
         "simple_pension_q": "உங்கள் கேள்வி ஓய்வூதியம் பற்றியதா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "simple_elig_q": "உங்களுக்கு என்ன அரசு உதவி கிடைக்கும் என்று தெரிய வேண்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "ask_id": "சரி. உங்கள் பென்ஷன் எண் அல்லது மொபைல் எண்ணைச் சொல்லுங்கள்.",
@@ -130,6 +142,16 @@ TEXT = {
         "ask_disability": "நீங்கள் மாற்றுத்திறனாளியா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "ask_pregnant": "நீங்கள் இப்போது கர்ப்பமாக இருக்கிறீர்களா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
         "simple_female": "நீங்கள் பெண்ணா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "ask_ref": "சரி. உங்கள் புகார் அல்லது விண்ணப்ப எண்ணைச் சொல்லுங்கள்.",
+        "complaint_which": "புதிய புகார் பதிவு செய்ய வேண்டுமா, அல்லது முன்பு செய்த புகாரின் நிலையைப் பார்க்க வேண்டுமா? 'புதிய' அல்லது 'நிலை' என்று சொல்லுங்கள்.",
+        "complaint_text": "உங்கள் புகார் எதைப் பற்றியது? ஒன்றிரண்டு வாக்கியங்களில் சொல்லுங்கள்.",
+        "confirm_complaint": "நான் கேட்டது: {text}. இதைப் பதிவு செய்யட்டுமா? ஆமாம் அல்லது இல்லை சொல்லுங்கள்.",
+        "complaint_retry": "சரி, உங்கள் புகாரை மீண்டும் சொல்லுங்கள்.",
+        "complaint_filed": "முடிந்தது. உங்கள் புகார் பதிவு செய்யப்பட்டது. உங்கள் புகார் எண்: {ref}. இதைப் பத்திரமாக வைத்திருங்கள். நிலையைத் தெரிந்துகொள்ள எப்போது வேண்டுமானாலும் இந்த எண்ணைச் சொல்லுங்கள்.",
+        "ref_missing": "எனக்கு எந்த எண்ணும் கேட்கவில்லை. உங்கள் புகார் அல்லது விண்ணப்ப எண்ணைச் சொல்லுங்கள்.",
+        "track_found": "புகார் எண் {ref}, {title}. {status} {next}",
+        "ref_not_found": "{digits} எண்ணுக்கு எந்தப் புகாரும் கிடைக்கவில்லை. எண்ணை மீண்டும் சொல்லுங்கள்.",
+        "ref_not_found_final": "{digits} எண் இன்னும் கிடைக்கவில்லை. உங்கள் ரசீது அல்லது எஸ்எம்எஸ்-இல் உள்ள எண்ணைப் பாருங்கள், அல்லது அருகிலுள்ள இ-சேவை மையத்தில் கேளுங்கள்.",
         "schemes_intro": "நல்ல செய்தி. நீங்கள் இந்த {n} திட்டங்களுக்கு விண்ணப்பிக்கலாம்.",
         "schemes_intro_one": "நல்ல செய்தி. நீங்கள் இந்த ஒரு திட்டத்திற்கு விண்ணப்பிக்கலாம்.",
         "scheme_line": "{i}. {name}. {how}",
@@ -146,9 +168,10 @@ TEXT = {
         "lang_locked": "சரி, நாம் தமிழில் பேசலாம்.",
     },
     "en": {
-        "greeting": "Hello, I am KuralVaani. You can ask about your pension, or find out what government help you can get. How can I help you?",
-        "ask_intent": "Tell me, how can I help you? Is it about your pension, or which schemes you can get?",
-        "unclear": "Sorry, I did not understand. Do you need help with your pension, or do you want to know what you can claim? Say 'pension', or say 'schemes'.",
+        "greeting": "Hello, I am KuralVaani. You can ask about your pension, find out what government help you can get, or file and check a complaint. How can I help you?",
+        "hub_prompt": "What do you need? Say pension, schemes, or complaint, or touch a box.",
+        "ask_intent": "Tell me, how can I help you? Is it about your pension, which schemes you can get, or a complaint?",
+        "unclear": "Sorry, I did not understand. Do you need help with your pension, do you want to know what you can claim, or is it a complaint? Say 'pension', 'schemes', or 'complaint'.",
         "simple_pension_q": "Is your question about your pension? Please say yes or no.",
         "simple_elig_q": "Do you want to know what government help you can get? Please say yes or no.",
         "ask_id": "Okay. Please say your pension ID or mobile number.",
@@ -190,6 +213,16 @@ TEXT = {
         "ask_disability": "Do you have a disability? Please say yes or no.",
         "ask_pregnant": "Are you pregnant at the moment? Please say yes or no.",
         "simple_female": "Are you a woman? Please say yes or no.",
+        "ask_ref": "Okay. Please say your complaint or application number.",
+        "complaint_which": "Do you want to file a new complaint, or check one you already filed? Say 'new', or say 'check'.",
+        "complaint_text": "What is your complaint about? Tell me in a sentence or two.",
+        "confirm_complaint": "I heard: {text}. Shall I register it? Please say yes or no.",
+        "complaint_retry": "Okay, please tell me your complaint again.",
+        "complaint_filed": "Done. Your complaint is registered. Your complaint number is: {ref}. Please keep it safe. Say this number anytime to check the status.",
+        "ref_missing": "I did not hear a number. Please say your complaint or application number.",
+        "track_found": "Complaint number {ref}, {title}. {status} {next}",
+        "ref_not_found": "I could not find a complaint with number {digits}. Please say the number again.",
+        "ref_not_found_final": "I still could not find number {digits}. Please check the number on your receipt or SMS, or ask at your nearest Common Service Centre.",
         "schemes_intro": "Good news. You can apply for these {n} schemes.",
         "schemes_intro_one": "Good news. You can apply for this one scheme.",
         "scheme_line": "{i}. {name}. {how}",
@@ -213,7 +246,16 @@ STEPS = {
     "offer_apply", "offer_address", "anything_else", "ask_lang", "end",
     "ask_name", "confirm_name", "rep_age", "rep_confirm_age", "ask_gender",
     "elig_gender", "simple_female", "ask_pregnant", "ask_income", "ask_disability",
+    "ref_id", "confirm_ref", "complaint_which", "complaint_text", "confirm_complaint",
 }
+# Features the home screen can open directly (event "start_intent"), skipping voice classification.
+HUB_INTENTS = ("pension", "eligibility", "file_complaint", "track_status")
+FREE_TEXT_STEPS = ("complaint_text",)  # anything said here is the complaint itself
+COMPLAINT_MAX = 300  # characters kept from a spoken complaint
+# Digit collection is shared: pension ID (pension_id -> confirm_id) and complaint number (ref_id -> confirm_ref).
+CONFIRM_STEP = {"pension_id": "confirm_id", "ref_id": "confirm_ref"}
+COLLECT_STEP = {v: k for k, v in CONFIRM_STEP.items()}
+REF_TRIES = 2  # complaint-number lookups before giving up
 
 # Eligibility questions after age + gender, in the order they are asked: (slot, step).
 # widow / pregnant are only asked of women (see Turn.next_elig_step).
@@ -235,7 +277,8 @@ DEFAULT_STATE = {
     "return_step": None,
     "slots": {"candidate": None, "buffer": "", "pension_id": None, "age": None, "gender": None,
               "widow": None, "pregnant": None, "low_income": None, "disability": None,
-              "owns_land": None, "offer": None},
+              "owns_land": None, "offer": None, "ref_tries": 0,
+              "complaint": None, "complaint_tries": 0},
     # Session report: the person's details, what happened, and where to return to.
     "profile": {"name": None, "age": None, "gender": None},
     "session": {},
@@ -294,8 +337,12 @@ def file_request(kind: str, details: dict, lang: str | None) -> str:
     ref = str(random.randint(100000, 999999))
     while ref in taken:
         ref = str(random.randint(100000, 999999))
+    default = DATA["filed_complaint_status"]  # every new record starts as "received"
     GRIEVANCES.append({"ref": ref, "kind": kind, "lang": lang, "details": details,
-                       "created_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+                       "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                       "status": default["stage"],
+                       "status_text": copy.deepcopy(default["status_text"]),
+                       "next_step": copy.deepcopy(default["next_step"])})
     return ref
 
 
@@ -334,6 +381,27 @@ def nearest_centre() -> dict | None:
 
 def km(v) -> str:
     return str(int(v)) if float(v).is_integer() else str(v)
+
+
+def find_complaint(ref: str) -> dict | None:
+    """The live GRIEVANCES store first (anything filed this server run), then the seeded samples."""
+    g = next((g for g in GRIEVANCES if g["ref"] == ref), None)
+    if g:
+        title = DATA["filed_complaint_title"]
+        sc = scheme(g["details"].get("scheme", ""))
+        rec = find_record(g["details"].get("pension_id") or "")
+        if g["kind"] == "citizen_complaint" and g["details"].get("text"):
+            title = {lg: g["details"]["text"] for lg in LANGS}  # their own words, as spoken
+        elif sc:
+            title = sc["name"]
+        elif rec and rec.get("fix") and rec["fix"]["type"] == g["kind"]:
+            title = rec["fix"]["label"]
+        return {"ref": ref, "title": title, "stage": g["status"],
+                "status_text": g["status_text"], "next_step": g["next_step"]}
+    for c in DATA.get("sample_complaints", []):
+        if c["ref"] == ref:
+            return {"ref": ref, "title": c["title"], **c["status"]}
+    return None
 
 
 def find_record(digits: str) -> dict | None:
@@ -395,14 +463,14 @@ class Turn:
         """Speak the question for the current step."""
         st, s = self.st, self.st["slots"]
         step = st["step"]
-        if step == "pension_id":
+        if step in CONFIRM_STEP:  # pension_id, ref_id
             if not st["digit_mode"]:
-                self.say("ask_id")
+                self.say("ask_id" if step == "pension_id" else "ask_ref")
             elif s["buffer"]:
                 self.say("digit_progress", digits=spaced(s["buffer"]))
             else:
                 self.say("digit_first")
-        elif step == "confirm_id":
+        elif step in COLLECT_STEP:  # confirm_id, confirm_ref
             self.say("confirm_id", digits=spaced(s["candidate"] or ""))
         elif step == "offer_fix":
             rec = find_record(s["pension_id"] or "")
@@ -423,6 +491,8 @@ class Turn:
             self.say("nearest_q", name=c["name"] if c else "")
         elif step == "elig_gender":
             self.say("ask_gender")
+        elif step == "confirm_complaint":
+            self.say("confirm_complaint", text=s["complaint"] or "")
         elif step == "ask_lang":
             self.say("lang_q", both=True)
         elif step == "end":
@@ -438,11 +508,11 @@ class Turn:
         if not st["lang"]:  # still unsure of the language: try the other recogniser
             st["probe"] = "ta" if st["probe"] == "hi" else "hi"
         self.say(key)
-        if st["fails"] >= 2 and not st["simple"]:
+        if st["fails"] >= 2 and not st["simple"] and st["step"] not in FREE_TEXT_STEPS:
             st["simple"] = True
             st["step"] = {"ask_intent": "simple_pension_q", "ask_age": "simple_age60",
                           "elig_gender": "simple_female"}.get(st["step"], st["step"])
-            if st["step"] == "pension_id":
+            if st["step"] in CONFIRM_STEP:
                 st["digit_mode"] = True
             self.say("simple_switch")
             ask = True
@@ -453,7 +523,7 @@ class Turn:
         self.st["fails"] = 0
 
     # ---- step transitions -------------------------------------------------
-    def start_intent(self, which: str):
+    def start_intent(self, which: str, ref: str = ""):
         st = self.st
         self.ok()
         st["intent"] = which
@@ -461,6 +531,14 @@ class Turn:
         st["digit_mode"] = st["simple"]
         if which == "pension":
             st["step"] = "pension_id"
+        elif which == "track_status":
+            st["step"] = "ref_id"
+            if ref:  # "check complaint 452189": number already given, go straight to confirming it
+                return self.to_confirm_id(ref)
+        elif which == "file_complaint":
+            st["step"] = "complaint_text"
+        elif which == "complaint":  # complaint word, but file or check?
+            st["step"] = "complaint_which"
         else:
             st["step"] = "simple_age60" if st["simple"] else "ask_age"
         self.ask()
@@ -468,8 +546,31 @@ class Turn:
     def to_confirm_id(self, digits: str):
         self.ok()
         self.st["slots"]["candidate"] = digits
-        self.st["step"] = "confirm_id"
+        step = self.st["step"]  # from a collect step, or already at its confirm step (number repeated)
+        self.st["step"] = step if step in COLLECT_STEP else CONFIRM_STEP.get(step, "confirm_id")
         self.ask()
+
+    def report_status(self):
+        """Look up the confirmed complaint number and speak its status (or let them retry once)."""
+        st, s = self.st, self.st["slots"]
+        ref = s["candidate"] or ""
+        c = find_complaint(ref)
+        checks = [x for x in st["session"].get("status_checks", []) if x.get("ref") != ref]
+        if c:
+            self.ok()
+            checks.append({"ref": ref, "found": True, "title": c["title"],
+                           "status": c["status_text"], "next": c["next_step"], "stage": c.get("stage")})
+            st["session"]["status_checks"] = checks[-5:]
+            return self.to_anything_else("track_found", ref=spaced(ref), title=c["title"],
+                                         status=c["status_text"], next=c["next_step"])
+        s["ref_tries"] += 1
+        s["candidate"], s["buffer"] = None, ""
+        if s["ref_tries"] < REF_TRIES:  # say so and let them try again
+            st["step"] = "ref_id"
+            return self.say("ref_not_found", digits=spaced(ref))
+        checks.append({"ref": ref, "found": False})
+        st["session"]["status_checks"] = checks[-5:]
+        return self.to_anything_else("ref_not_found_final", digits=spaced(ref))
 
     def to_anything_else(self, lead: str | None = None, **kw):
         if lead:
@@ -607,7 +708,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
     yn = next((v for v in map(nlu.yes_no, texts) if v is not None), None)
 
     # --- "report" works from any question except while collecting report details
-    if step not in REPORT_STEPS and any(nlu.is_report(t) for t in texts):
+    if step not in REPORT_STEPS + FREE_TEXT_STEPS and any(nlu.is_report(t) for t in texts):
         turn.ok()
         return turn.begin_report()
 
@@ -666,12 +767,42 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
         st["profile"]["gender"] = gender
         return turn.next_report_step()
 
+    if step == "complaint_which":
+        which = _first(texts, nlu.complaint_choice)
+        if not which:
+            return turn.fail("noisy")
+        return turn.start_intent(which, ref=_first(texts, nlu.ref_digits) or "")
+
+    if step == "complaint_text":
+        desc = " ".join(text.split())[:COMPLAINT_MAX]
+        if len(desc) < 2:
+            return turn.fail("noisy")
+        turn.ok()
+        s["complaint"], st["step"] = desc, "confirm_complaint"
+        return turn.ask()
+
+    if step == "confirm_complaint":
+        if yn is None:
+            return turn.fail("yesno_missing")
+        turn.ok()
+        if yn is False:  # re-ask for the complaint
+            s["complaint"], st["step"] = None, "complaint_text"
+            return turn.say("complaint_retry")
+        ref = file_request("citizen_complaint", {"text": s["complaint"]}, st["lang"])
+        turn.ticket = {"ref": ref, "kind": "citizen_complaint", "title": s["complaint"]}
+        st["session"].setdefault("complaints_filed", []).append({"ref": ref, "text": s["complaint"]})
+        st["session"]["complaints_filed"] = st["session"]["complaints_filed"][-5:]
+        return turn.to_anything_else("complaint_filed", ref=spaced(ref))
+
     if step in ("ask_intent", "anything_else", "simple_pension_q", "simple_elig_q"):
         which = _first(texts, nlu.classify_intent)
         if not which and step == "ask_intent":
             which = nlu.llm_intent(text)
+        ref = _first(texts, nlu.ref_digits) or ""
+        if not which and ref and find_complaint(ref):  # "Say this number anytime to check the status"
+            which = "track_status"
         if which:
-            return turn.start_intent(which)
+            return turn.start_intent(which, ref=ref if which == "track_status" else "")
         if step == "anything_else":
             if yn is True:
                 st["step"] = "ask_intent"
@@ -699,7 +830,8 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             return turn.fail("yesno_missing")
         return turn.fail("unclear", ask=False)
 
-    if step == "pension_id":
+    if step in CONFIRM_STEP:  # pension_id or ref_id: same digit collection
+        missing = "id_missing" if step == "pension_id" else "ref_missing"
         digits = _first(texts, nlu.digit_string) or ""
         if st["digit_mode"]:
             if len(digits) >= 4 and not s["buffer"]:
@@ -715,16 +847,18 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
                     return turn.to_confirm_id(s["buffer"])
                 turn.say("digit_short")
                 return turn.ask()
-            return turn.fail("id_missing", ask=False)
+            return turn.fail(missing, ask=False)
         if len(digits) >= 4:
             return turn.to_confirm_id(digits)
         if digits:  # a few digits: they're going digit by digit
             st["digit_mode"], s["buffer"] = True, digits
             turn.ok()
             return turn.ask()
-        return turn.fail("id_missing", ask=False)
+        return turn.fail(missing, ask=False)
 
-    if step == "confirm_id":
+    if step in COLLECT_STEP:  # confirm_id or confirm_ref
+        if yn is True and step == "confirm_ref":
+            return turn.report_status()
         if yn is True:
             rec = find_record(s["candidate"] or "")
             if not rec:
@@ -748,7 +882,7 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
             return turn.to_anything_else("status_ok", status=rec["status_text"])
         if yn is False:  # back one step, offer digit-by-digit
             s["candidate"], s["buffer"] = None, ""
-            st["step"], st["digit_mode"] = "pension_id", True
+            st["step"], st["digit_mode"] = COLLECT_STEP[step], True
             turn.ok()
             return turn.say("id_retry")
         digits = _first(texts, nlu.digit_string) or ""
@@ -877,9 +1011,19 @@ def _utterance(turn: Turn, texts: list[str], confidence: float | None):
     turn.ask()
 
 
+def next_task(state, lang: str | None = None) -> dict:
+    """Clean conversation for the same person and visit: keeps the language, profile, session and transcript."""
+    prev = sanitize(state)
+    chosen = lang if lang in LANGS else None
+    st = new_state(prev["probe"], chosen or prev["lang"])
+    st["lang_asked"] = bool(chosen) or prev["lang_asked"]  # picked on the language screen: stays locked
+    st["profile"], st["session"], st["transcript"] = prev["profile"], prev["session"], prev["transcript"]
+    return st
+
+
 def converse(event: str, state=None, text: str | None = None, alternatives=None,
              confidence: float | None = None, lang: str | None = None,
-             prefer: str | None = None) -> dict:
+             prefer: str | None = None, intent: str | None = None) -> dict:
     if event == "start":
         if lang in LANGS:  # chosen on the language picker: locked for the session
             st = new_state(lang=lang)
@@ -891,12 +1035,17 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
             turn = Turn(st)
             turn.say("greeting", both=True)
     elif event == "restart":
-        prev = sanitize(state)
-        st = new_state(prev["probe"], prev["lang"])
-        st["profile"], st["session"] = prev["profile"], prev["session"]  # same person, same visit
-        st["transcript"] = prev["transcript"]
+        st = next_task(state)
         turn = Turn(st)
         turn.ask()
+    elif event == "start_intent" and intent in HUB_INTENTS:  # a home-screen card was tapped
+        st = next_task(state, lang)
+        turn = Turn(st)
+        turn.start_intent(intent)
+    elif event in ("hub", "start_intent"):  # home screen: short prompt, then classify what they say
+        st = next_task(state, lang)
+        turn = Turn(st)
+        turn.say("hub_prompt")
     else:
         st = sanitize(state)
         turn = Turn(st)
@@ -918,6 +1067,14 @@ def converse(event: str, state=None, text: str | None = None, alternatives=None,
             if (text or "").strip():  # what the recogniser heard (or what was typed)
                 st["transcript"].append({"who": "user", "lang": st["lang"], "text": text.strip(), "en": None})
             _utterance(turn, texts, confidence)
+        elif st["step"] == "complaint_text":  # silence while describing: re-ask once, then move on
+            s = st["slots"]
+            s["complaint_tries"] += 1
+            if s["complaint_tries"] <= 1:
+                turn.say("noisy")
+                turn.ask()
+            else:
+                turn.to_anything_else("not_filed")
         else:  # "noinput" (silence ~5s) or anything unknown
             turn.fail()
 
@@ -966,6 +1123,11 @@ REPORT_TEXT = {
         "schemes_none": "आपके जवाबों से कोई योजना मेल नहीं खाई।",
         "apply_declined": "आपने अभी {name} के लिए आवेदन नहीं किया।",
         "apply_none": "कोई आवेदन दर्ज नहीं हुआ।",
+        "track": "शिकायत / आवेदन की स्थिति", "benefit_track": "शिकायत या आवेदन की स्थिति की जाँच",
+        "track_line": "• {ref} — {title}: {status} {next}",
+        "track_missing": "• {ref}: यह नंबर नहीं मिला।",
+        "benefit_complaint": "नई शिकायत दर्ज की गई",
+        "complaint_line": "शिकायत दर्ज की गई, नंबर {ref}: \"{text}\"",
         "footer": "यह एक मुफ़्त सरकारी सेवा है। किसी एजेंट को पैसे न दें।",
     },
     "ta": {
@@ -995,6 +1157,11 @@ REPORT_TEXT = {
         "schemes_none": "உங்கள் பதில்களுக்கு எந்தத் திட்டமும் பொருந்தவில்லை.",
         "apply_declined": "{name}க்கு இப்போது விண்ணப்பிக்க வேண்டாம் என்று சொன்னீர்கள்.",
         "apply_none": "எந்த விண்ணப்பமும் பதிவு செய்யப்படவில்லை.",
+        "track": "புகார் / விண்ணப்ப நிலை", "benefit_track": "புகார் அல்லது விண்ணப்ப நிலைச் சோதனை",
+        "track_line": "• {ref} — {title}: {status} {next}",
+        "track_missing": "• {ref}: இந்த எண் கிடைக்கவில்லை.",
+        "benefit_complaint": "புதிய புகார் பதிவு",
+        "complaint_line": "புகார் பதிவு செய்யப்பட்டது, எண் {ref}: \"{text}\"",
         "footer": "இது ஒரு இலவச அரசு சேவை. எந்த முகவருக்கும் பணம் கொடுக்காதீர்கள்.",
     },
     "en": {
@@ -1024,6 +1191,11 @@ REPORT_TEXT = {
         "schemes_none": "No scheme matched your answers.",
         "apply_declined": "You chose not to apply for {name} now.",
         "apply_none": "No application was registered.",
+        "track": "Complaint / application status", "benefit_track": "Status check of a complaint or application",
+        "track_line": "• {ref} — {title}: {status} {next}",
+        "track_missing": "• {ref}: this number was not found.",
+        "benefit_complaint": "New complaint registered",
+        "complaint_line": "Complaint registered, number {ref}: \"{text}\"",
         "footer": "This is a free government service. Do not pay any agent.",
     },
 }
@@ -1098,6 +1270,28 @@ def build_report(st: dict) -> dict:
         elif matched:
             apply_v = rt("apply_none")
 
+    # complaint / application status checks
+    track_v = none
+    checks = [x for x in ss.get("status_checks") or [] if isinstance(x, dict) and x.get("ref")]
+    filed = [x for x in ss.get("complaints_filed") or [] if isinstance(x, dict) and x.get("ref")]
+    if filed:
+        action_c = {lg: "\n".join(REPORT_TEXT[lg]["complaint_line"].format(ref=x["ref"], text=x.get("text", ""))
+                                  for x in filed) for lg in langs}
+        action = action_c if action is none else {lg: f"{action[lg]}\n{action_c[lg]}" for lg in langs}
+        cb = rt("benefit_complaint")
+        benefit = cb if benefit is none else {lg: f"{benefit[lg]}\n{cb[lg]}" for lg in langs}
+    if checks:
+        tb = rt("benefit_track")
+        benefit = tb if benefit is none else {lg: f"{benefit[lg]}\n{tb[lg]}" for lg in langs}
+
+        def check_line(x, lg):
+            if x.get("found") and all(isinstance(x.get(k), dict) for k in ("title", "status", "next")):
+                return REPORT_TEXT[lg]["track_line"].format(ref=x["ref"], title=x["title"].get(lg, ""),
+                                                            status=x["status"].get(lg, ""),
+                                                            next=x["next"].get(lg, ""))
+            return REPORT_TEXT[lg]["track_missing"].format(ref=x["ref"])
+        track_v = {lg: "\n".join(check_line(x, lg) for x in checks) for lg in langs}
+
     c = next((x for x in DATA.get("help_centres", []) if x["id"] == ss.get("centre")), None) or nearest_centre()
     office = none
     if c:
@@ -1128,6 +1322,7 @@ def build_report(st: dict) -> dict:
             {"label": lab("action"), "value": action},
             {"label": lab("schemes"), "value": schemes_v},
             {"label": lab("apply"), "value": apply_v},
+            {"label": lab("track"), "value": track_v},
             {"label": lab("office"), "value": office},
             {"label": lab("follow"), "value": follow},
         ],
